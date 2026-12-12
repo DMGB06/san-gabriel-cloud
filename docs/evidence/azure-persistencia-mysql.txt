@@ -1,0 +1,2 @@
+Atenciones de demostraci?n persistentes: 1
+Privilegios verificados: true
