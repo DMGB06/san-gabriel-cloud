@@ -14,4 +14,6 @@ Prototipo académico con datos ficticios. React, Express, Node 22 y MySQL 8.
 
 Consulta [el procedimiento de despliegue](docs/AZURE_DEPLOY.md), [las pruebas](docs/TEST_REPORT.md) y [la bitácora](docs/PROGRESS.md).
 
+Con la demo local en el puerto 5502, ejecuta `npm --prefix backend test` para correr la suite automática de API.
+
 Base original por Saif Sanadi. Se conserva la licencia MIT, el historial y [la atribución del repositorio](docs/UPSTREAM_ATTRIBUTION.md).

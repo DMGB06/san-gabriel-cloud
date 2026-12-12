@@ -1,0 +1,37 @@
+
+> hospital-management-backend@1.0.0 test
+> node scripts/smoke.js
+
+OK 200 salud
+OK 401 API sin sesión
+OK 401 login inválido
+OK 200 login administración
+OK 403 privilegio rechazado en registro
+OK 201 registro paciente
+OK 409 DNI duplicado
+OK 201 registro paciente alterno
+OK 403 directorio denegado a paciente
+OK 200 consulta de paciente por DNI
+OK 200 edición administrativa del paciente
+OK 201 alta especialidad
+OK 201 alta médico
+OK 201 alta médico alterno
+OK 200 listado de médicos
+OK 200 login médico
+OK 200 login médico alterno
+OK 201 concurrencia 1
+OK 409 concurrencia 2
+OK 404 cita ajena denegada
+OK 404 edición de cita ajena denegada
+OK 200 cita reprogramada
+OK 200 lectura de cita asignada
+OK 404 médico ajeno no registra atención
+OK 201 registro de atención
+OK 409 atención duplicada
+OK 404 historial ajeno denegado
+OK 403 historial denegado a administración
+OK 404 edición clínica ajena denegada
+OK 200 historial del paciente
+OK 201 reserva posterior
+OK 200 cancelación propia
+Pruebas HTTP aprobadas: 32

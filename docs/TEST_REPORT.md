@@ -21,11 +21,32 @@
 
 Node 22.24.0, MySQL Community 8.0.46 aislado en loopback, build React servido por Express.
 
+### Ejecución automatizada
+
+Con la aplicación local disponible en `http://127.0.0.1:5502`, ejecutar desde la raíz con Node 22:
+
+```powershell
+npm --prefix backend test
+npm --prefix backend run test:load
+npm --prefix backend run test:restore
+```
+
+La prueba de API crea sus propios registros ficticios y falla ante códigos o datos inesperados. La prueba de carga ejecuta 60 solicitudes de salud con concurrencia 4. La prueba de restauración requiere la base local preparada por el script de inicialización y conserva el resultado en un esquema separado. Para Azure, agregar `-- --azure` al comando y usar la configuración local de ese entorno. La prueba de navegador usa `backend/scripts/browser-smoke.js` con Playwright y Chromium. Estas suites se ejecutan por comando desde el equipo.
+
+### Modelo de casos
+
+| Caso | Precondición | Acción | Resultado esperado |
+|---|---|---|---|
+| CP01 · Inicio de sesión | Cuenta ficticia existente | Enviar credenciales válidas e inválidas | HTTP 200 con sesión o HTTP 401, según el caso. |
+| CP10 · Reserva concurrente | Médico, paciente y un turno libre | Enviar dos solicitudes al mismo turno en paralelo | Un HTTP 201 y un HTTP 409. |
+| CP18 · Acceso a historial | Una atención pertenece a otro paciente | Consultar la atención con la segunda cuenta | HTTP 404 y sin información clínica. |
+| CP24 · Restauración aislada | Copia lógica disponible | Recuperar y cargar las seis tablas en otro esquema | Misma huella SHA-256 y mismos conteos. |
+
 | Prueba | Resultado |
 |---|---|
 | Línea base upstream | HTTP 200 en raíz. Registro y login devolvieron 500 al omitir el puerto configurado. |
 | Build React con Node 22 y `CI=true` | Compilación correcta, con avisos sobre la antigüedad de los datos de Browserslist. |
-| `node backend/scripts/smoke.js` | 32 comprobaciones aprobadas. Incluye login, rol público, DNI, catálogo, citas, reprogramación, cancelación, atención e historial. |
+| `npm --prefix backend test` | 32 comprobaciones aprobadas. Incluye login, rol público, DNI, catálogo, citas, reprogramación, cancelación, atención e historial. [Salida real](evidence/local-smoke.txt). |
 | Reserva simultánea | Una petición 201 y otra 409. La integridad se impone mediante índices únicos. |
 | Autorización | Sin sesión 401. Rol privilegiado en registro 403. Registros ajenos de citas e historias 404. Administración sin acceso clínico 403. |
 | `node backend/scripts/load.js` | 60 solicitudes, 4 concurrentes, 0 errores, promedio 8.4 ms, p95 25.1 ms, 368.2 solicitudes/s. Medición de `/api/health` local; no representa rendimiento en Azure. |

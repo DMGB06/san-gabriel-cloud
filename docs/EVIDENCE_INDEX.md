@@ -10,6 +10,7 @@
 | EV13–EV15 | Permisos, Blob privado y restauración | [Restauración Azure con datos ficticios](evidence/azure-restauracion-demo.txt). [Restauración inicial](evidence/azure-restauracion.txt). HEAD anónimo a la copia inicial rechazado con HTTP 409. |
 | EV16–EV18 | Presupuesto y consumo, rendimiento, interfaz móvil | Presupuesto en bitácora. Medición local en el registro de pruebas. [Catálogo móvil local](evidence/local-medicos-movil.png). |
 | EV19 | Inicio de la interfaz compilada | [Captura local](evidence/local-inicio.png). |
+| EV20 | Ejecución de la suite automatizada por npm | [32 comprobaciones HTTP aprobadas localmente](evidence/local-smoke.txt). |
 
 Para la entrega, asociar cada captura con la fecha, el entorno y el caso probado. Preservar los originales y ocultar credenciales e información personal en la copia de entrega.
 
