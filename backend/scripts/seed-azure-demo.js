@@ -5,8 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
-const settings = JSON.parse(fs.readFileSync(path.join(root,'.env.azure.app.json'),'utf8'));
-const credentials = path.join(root,'.env.azure.demo.json');
+const local = process.argv.includes('--local');
+const settings = JSON.parse(fs.readFileSync(path.join(root,local ? '.env.demo.local.json' : '.env.azure.app.json'),'utf8'));
+const credentials = path.join(root,local ? '.env.demo.roles.local.json' : '.env.azure.demo.json');
 const demo = fs.existsSync(credentials) ? JSON.parse(fs.readFileSync(credentials,'utf8')) : {
   doctor: { email:'medico@sangabriel.example', password:randomBytes(24).toString('hex') },
   patient: { email:'paciente@sangabriel.example', password:randomBytes(24).toString('hex') }
@@ -29,7 +30,9 @@ async function demoAccount(db, kind, name) {
 }
 
 async function main() {
-  if (settings.DB_HOST !== 'mysql-sangabriel-dev.mysql.database.azure.com' || settings.DB_NAME !== 'san_gabriel') {
+  const expectedHost = local ? '127.0.0.1' : 'mysql-sangabriel-dev.mysql.database.azure.com';
+  const expectedDb = local ? 'san_gabriel_local' : 'san_gabriel';
+  if (settings.DB_HOST !== expectedHost || settings.DB_NAME !== expectedDb) {
     throw new Error('Base de demostración inesperada');
   }
   if (!fs.existsSync(credentials)) {
@@ -38,7 +41,7 @@ async function main() {
   const db = await mysql.createConnection({
     host:settings.DB_HOST,port:Number(settings.DB_PORT),user:settings.DB_USER,
     password:settings.DB_PASSWORD,database:settings.DB_NAME,
-    ssl:{rejectUnauthorized:true,verifyIdentity:true},connectTimeout:10000
+    ssl:local ? undefined : {rejectUnauthorized:true,verifyIdentity:true},connectTimeout:10000
   });
   try {
     await db.beginTransaction();

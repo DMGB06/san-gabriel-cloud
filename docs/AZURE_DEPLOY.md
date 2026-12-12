@@ -15,4 +15,6 @@ El perfil aislado del proyecto está en `.env.azure-cli`. Para reutilizarlo desd
 
 La base de demostración incluye una médica y un paciente ficticios. `node backend/scripts/seed-azure-demo.js` crea las cuentas y guarda sus claves aleatorias en `.env.azure.demo.json`. Las credenciales de administración están en las propiedades `DEMO_ADMIN_EMAIL` y `DEMO_ADMIN_PASSWORD` de `.env.azure.app.json`. Consultar estos valores solo en el equipo de desarrollo.
 
+Para mostrar la versión de desarrollo, `node backend/scripts/seed-azure-demo.js --local` usa el esquema local y guarda las cuentas de paciente y médica en `.env.demo.roles.local.json`. La demostración levantada usa el puerto 5502.
+
 Fuentes: [Azure CLI webapp](https://learn.microsoft.com/en-us/cli/azure/webapp), [despliegue ZIP](https://learn.microsoft.com/en-us/azure/app-service/deploy-run-package), [identidad de aplicación](https://learn.microsoft.com/en-us/azure/app-service/reference-app-settings).
