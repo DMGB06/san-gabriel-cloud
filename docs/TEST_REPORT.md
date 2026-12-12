@@ -32,6 +32,7 @@ Node 22.24.0, MySQL Community 8.0.46 aislado en loopback, build React servido po
 | `node backend/scripts/backup-restore.js` | Recuperación en esquema aislado. Huella idéntica en seis tablas. Restauración 258 ms, ejecución total 316 ms. |
 | Auditoría de dependencias de ejecución backend | Cero hallazgos luego de actualizar dependencias y fijar `proxy-addr`. |
 | Chromium con build local | Aprobó inicio, login, panel, gestión, búsqueda, logout, ruta protegida, registro y catálogo a 390 px, con cero errores de consola y página. La primera ejecución detectó desbordamiento móvil, corregido antes de repetir. |
+| Proceso separado desde ZIP extraído | Salud HTTP 200, ruta SPA HTTP 200 y ruta API desconocida HTTP 404 JSON. |
 
 ## Verificación Azure pendiente
 

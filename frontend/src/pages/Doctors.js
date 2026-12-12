@@ -39,7 +39,7 @@ const Doctors = () => {
       setDoctors(response.data.data);
       setFilteredDoctors(response.data.data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load doctors');
+      setError(err.response?.data?.message || 'No se pudo cargar el catálogo');
     } finally {
       setLoading(false);
     }
@@ -66,7 +66,7 @@ const Doctors = () => {
       const response = await doctorAPI.getDepartments();
       setDepartments(response.data.data);
     } catch (err) {
-      console.error('Failed to load departments');
+      setError('No se pudieron cargar las áreas');
     }
   };
 
@@ -78,11 +78,11 @@ const Doctors = () => {
         doctor_id: selectedDoctor,
         ...appointmentForm
       });
-      alert('Appointment booked successfully! You will receive a confirmation email.');
+      alert('Cita registrada. Consulta su estado en Mis citas.');
       setSelectedDoctor(null);
       setAppointmentForm({ appointment_date: '', appointment_time: '', reason: '' });
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to book appointment');
+      alert(err.response?.data?.message || 'No se pudo reservar la cita');
     }
   };
 
@@ -266,7 +266,7 @@ const Doctors = () => {
                   fontWeight: '500'
                 }}
               >
-                Clear All Filters
+                Limpiar filtros
               </button>
             </div>
           )}
@@ -292,7 +292,7 @@ const Doctors = () => {
                 cursor: 'pointer'
               }}
             >
-              Clear Filters
+              Limpiar filtros
             </button>
           )}
         </div>
@@ -404,7 +404,7 @@ const Doctors = () => {
                       gap: '8px'
                     }}>
                       <Clock size={14} />
-                      <span style={{ fontWeight: '600' }}>{doctor.experience} years experience</span>
+                      <span style={{ fontWeight: '600' }}>{doctor.experience} años de experiencia</span>
                     </div>
                   )}
 
@@ -421,7 +421,7 @@ const Doctors = () => {
                       fontWeight: '600',
                       fontSize: '14px'
                     }}>
-                      <span>Consultation Fee: {doctor.consultation_fee}</span>
+                      <span>Tarifa de consulta: {doctor.consultation_fee}</span>
                     </div>
                   )}
 
@@ -435,7 +435,7 @@ const Doctors = () => {
                       padding: '4px 8px',
                       borderRadius: '8px'
                     }}>
-                      Available: {doctor.availability}
+                      Disponibilidad: {doctor.availability}
                     </div>
                   )}
                 </div>

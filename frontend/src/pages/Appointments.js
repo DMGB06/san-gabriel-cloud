@@ -26,7 +26,7 @@ const Appointments = () => {
       setAppointments(response.data.data);
       setFilteredAppointments(response.data.data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load appointments');
+      setError(err.response?.data?.message || 'No se pudieron cargar las citas');
     } finally {
       setLoading(false);
     }
@@ -62,20 +62,20 @@ const Appointments = () => {
       setSelectedAppointment(null);
       setStatusUpdate({ status: '', notes: '' });
       fetchAppointments();
-      alert('Appointment updated successfully');
+      alert('Cita actualizada');
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to update appointment');
+      alert(err.response?.data?.message || 'No se pudo actualizar la cita');
     }
   };
 
   const handleCancelAppointment = async (appointmentId) => {
-    if (window.confirm('Are you sure you want to cancel this appointment?')) {
+    if (window.confirm('¿Quieres cancelar esta cita?')) {
       try {
         await appointmentAPI.update(appointmentId, { status: 'cancelled', notes: 'Cancelled by user' });
         fetchAppointments();
-        alert('Appointment cancelled successfully');
+        alert('Cita cancelada');
       } catch (err) {
-        alert(err.response?.data?.message || 'Failed to cancel appointment');
+        alert(err.response?.data?.message || 'No se pudo cancelar la cita');
       }
     }
   };
@@ -185,7 +185,7 @@ const Appointments = () => {
                 cursor: 'pointer'
               }}
             >
-              Clear Filters
+              Limpiar filtros
             </button>
           )}
         </div>

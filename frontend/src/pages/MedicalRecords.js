@@ -8,6 +8,7 @@ import './MedicalRecords.css';
 const MedicalRecords = () => {
   const { user } = useAuth();
   const [records, setRecords] = useState([]);
+  const [patientFilter, setPatientFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -48,7 +49,7 @@ const MedicalRecords = () => {
       // Show all appointments (not just completed) so doctors can create records
       setAppointments(response.data.data.filter(apt => ['pending','confirmed'].includes(apt.status)));
     } catch (err) {
-      console.error('Failed to load appointments');
+      setError('No se pudieron cargar las citas disponibles');
     }
   };
 
@@ -118,6 +119,9 @@ const MedicalRecords = () => {
     );
   }
 
+  const patients = new Map(records.map(record => [record.patient_id, record.patient_name]));
+  const visibleRecords = patientFilter ? records.filter(record => String(record.patient_id) === patientFilter) : records;
+
   return (
     <div className="container" style={{ padding: '40px 20px' }}>
       <div className="page-header animate-fadeInUp">
@@ -161,6 +165,15 @@ const MedicalRecords = () => {
 
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
+      {user.role === 'doctor' && patients.size > 0 && (
+        <div className="form-group">
+          <label htmlFor="filter-history">Paciente</label>
+          <select id="filter-history" value={patientFilter} onChange={event => setPatientFilter(event.target.value)}>
+            <option value="">Todos mis pacientes</option>
+            {[...patients].map(([patientId,name]) => <option key={patientId} value={patientId}>{name}</option>)}
+          </select>
+        </div>
+      )}
 
       {showCreateForm && user.role === 'doctor' && (
         <div className="card" style={{ marginBottom: '24px' }}>
@@ -244,14 +257,14 @@ const MedicalRecords = () => {
         </div>
       )}
 
-      {records.length === 0 ? (
+      {visibleRecords.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: '40px' }}>
           <FileText size={48} color="#9ca3af" style={{ margin: '0 auto 16px' }} />
           <p style={{ color: '#6b7280' }}>Sin atenciones registradas</p>
         </div>
       ) : (
         <div className="records-grid">
-          {records.map((record) => (
+          {visibleRecords.map((record) => (
             <div key={record.id} className="record-card">
               <div className="record-header">
                 <div className="record-date">
