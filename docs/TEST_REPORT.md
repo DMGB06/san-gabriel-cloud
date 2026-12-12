@@ -17,6 +17,22 @@
 | `npm audit --omit=dev` sobre los lockfiles originales | Bloqueo de dependencias. Backend: 10 hallazgos, 1 crítico y 8 altos. Frontend: 101 hallazgos, 4 críticos y 40 altos. Exposición en ejecución pendiente de revisión. |
 | `az consumption usage list`, del 1 al 11 de diciembre, filtrado por grupo | Lista vacía. El importe facturado permanece sin confirmar. |
 
-## Pruebas de aplicación
+## Pruebas locales de aplicación
 
-Pendientes de integración y despliegue: compilación, login válido e inválido, pacientes y DNI, médicos y especialidades, citas y concurrencia, atenciones e historial, permisos, lectura y escritura Blob, persistencia, restauración y rendimiento. Los casos de aceptación están en la [matriz de requisitos](REQUIREMENTS_MATRIX.md).
+Node 22.24.0, MySQL Community 8.0.46 aislado en loopback, build React servido por Express.
+
+| Prueba | Resultado |
+|---|---|
+| Línea base upstream | HTTP 200 en raíz. Registro y login devolvieron 500 al omitir el puerto configurado. |
+| Build React con Node 22 y `CI=true` | Compilación correcta, con avisos sobre la antigüedad de los datos de Browserslist. |
+| `node backend/scripts/smoke.js` | 32 comprobaciones aprobadas. Incluye login, rol público, DNI, catálogo, citas, reprogramación, cancelación, atención e historial. |
+| Reserva simultánea | Una petición 201 y otra 409. La integridad se impone mediante índices únicos. |
+| Autorización | Sin sesión 401. Rol privilegiado en registro 403. Registros ajenos de citas e historias 404. Administración sin acceso clínico 403. |
+| `node backend/scripts/load.js` | 60 solicitudes, 4 concurrentes, 0 errores, promedio 8.4 ms, p95 25.1 ms, 368.2 solicitudes/s. Medición de `/api/health` local; no representa rendimiento en Azure. |
+| `node backend/scripts/backup-restore.js` | Recuperación en esquema aislado. Huella idéntica en seis tablas. Restauración 258 ms, ejecución total 316 ms. |
+| Auditoría de dependencias de ejecución backend | Cero hallazgos luego de actualizar dependencias y fijar `proxy-addr`. |
+| Chromium con build local | Aprobó inicio, login, panel, gestión, búsqueda, logout, ruta protegida, registro y catálogo a 390 px, con cero errores de consola y página. La primera ejecución detectó desbordamiento móvil, corregido antes de repetir. |
+
+## Verificación Azure pendiente
+
+El registro y el flujo integral por HTTPS, TLS de MySQL con el usuario de runtime, lectura y escritura Blob, persistencia tras reinicio, rendimiento remoto y restauración desde el contenedor `backups` quedan pendientes por MFA y acceso administrativo a MySQL. Los casos están en la [matriz de requisitos](REQUIREMENTS_MATRIX.md).

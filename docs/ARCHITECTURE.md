@@ -1,6 +1,6 @@
 # Arquitectura de San Gabriel Cloud
 
-El código candidato tiene frontend React con Create React App, API Express y un pool MySQL. La UI apunta a localhost y Express sirve JSON. La adaptación prevé servir la compilación React y `/api` desde el mismo origen.
+La aplicación adaptada sirve el build React y `/api` desde Express en un mismo origen. Se verificó con Node 22 y MySQL 8 locales. El diagrama muestra el destino Azure de ese artefacto.
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,11 @@ flowchart LR
 
 Los cuatro recursos existen en Chile Central. App Service está en ejecución y exige HTTPS. MySQL 8.0.21 está listo con SKU B1ms, alta disponibilidad desactivada, siete días de retención y transporte seguro obligatorio. La red pública de MySQL tiene una IP permitida. La cuenta Storage es Standard LRS, requiere HTTPS y TLS 1.2, y bloquea el acceso anónimo.
 
-La aplicación aún requiere despliegue. Las conexiones a MySQL y Blob, la identidad administrada y la recuperación lógica están pendientes de prueba. La identidad de App Service estaba vacía durante la consulta.
+El paquete de despliegue ya existe. Azure CLI exige renovar MFA para configurar identidad y firewall. MySQL Azure, Blob y la aplicación pública siguen pendientes de validación. La copia lógica se comprobó en MySQL local con seis tablas y huella idéntica. La identidad de App Service estaba vacía durante la consulta inicial.
+
+## Modelo y permisos
+
+Usuarios se vinculan a perfiles de paciente o médico. El perfil de médico referencia una especialidad. La cita vincula paciente y médico. Sus índices únicos reservan un turno activo por cada uno. La atención referencia una cita única y se guarda junto con el cambio de estado de esa cita en una transacción. La API autoriza citas por propietario o asignación y restringe historia clínica al paciente o médico correspondiente.
 
 ## Decisiones de diseño
 

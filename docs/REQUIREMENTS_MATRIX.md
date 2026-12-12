@@ -1,15 +1,15 @@
 # Trazabilidad del examen San Gabriel
 
-Fuente: evaluación final UNDC, páginas 1 y 2. Corte: auditoría estática del candidato MIT `5ecefc1`. La cobertura de código requiere pruebas antes de considerarse aprobada.
+Fuente: evaluación final UNDC, páginas 1 y 2. La evidencia funcional disponible corresponde a MySQL y Express locales. La aprobación en Azure requiere repetir las pruebas por HTTPS.
 
-| Requisito | Base inspeccionada | Validación de aceptación |
+| Requisito | Adaptación y resultado local | Validación pendiente en Azure |
 |---|---|---|
-| Registrar y consultar pacientes | Autorregistro y perfil de cuenta. Falta gestión de pacientes por personal. | Crear y buscar por DNI ficticio, rechazar duplicados, comprobar acceso por rol. |
-| Registrar y administrar citas | API y UI de citas. Reserva con búsqueda previa y permisos parciales. | Crear, reprogramar y cancelar. Solo una reserva ante dos solicitudes simultáneas y acceso denegado a citas ajenas. |
-| Registrar atenciones y observaciones | API de historias médicas. Falta validar la cita, su médico y la unicidad de atención. | Registrar con médico asignado y comprobar rechazo de atención duplicada. |
-| Consultar historial por paciente | Listado con filtro de paciente y permisos parciales. | Consultar cronológicamente con médico autorizado y rechazar accesos ajenos. |
-| Gestionar médicos y especialidades | Catálogo de médicos y departamentos derivados de perfiles. | Alta y consulta de especialidad y médico con rol administrador. |
-| Almacenar y recuperar en cloud | MySQL y cuenta Storage existentes. Aplicación sin integración comprobada. | Verificar flujo por HTTPS y recuperar un archivo desde Blob privado. |
+| Registrar y consultar pacientes | Autorregistro de paciente y gestión administrativa. Se comprobaron DNI duplicado, búsqueda por DNI y acceso restringido. | Repetir el flujo sobre Azure MySQL. |
+| Registrar y administrar citas | Cita, reprogramación, cancelación y acceso por registro probados. En dos reservas simultáneas, una devolvió 201 y otra 409. | Repetir en el entorno desplegado. |
+| Registrar atenciones y observaciones | Atención vinculada a cita del médico asignado. Se verificaron registro y bloqueo de duplicación. | Repetir en el entorno desplegado. |
+| Consultar historial por paciente | Historial propio probado. Se rechazó acceso al registro ajeno y al historial por administración. | Repetir en el entorno desplegado. |
+| Gestionar médicos y especialidades | Altas de especialidad y médico probadas con administración. | Repetir en el entorno desplegado. |
+| Almacenar y recuperar en cloud | Express implementa copia de atención a Blob. Se restauraron seis tablas en MySQL local. | TLS, escritura y lectura en contenedor privado, restauración desde Blob. |
 
 | Criterio | Puntos | Entregable y evidencia prevista |
 |---|---:|---|

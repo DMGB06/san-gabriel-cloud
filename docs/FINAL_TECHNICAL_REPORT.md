@@ -18,13 +18,15 @@ El diseño usa una sola URL HTTPS para React y Express. MySQL almacena entidades
 
 ## Implementación y seguridad
 
-La infraestructura existente se verificó con Azure CLI. App Service exige HTTPS. MySQL exige transporte seguro y tiene una IP autorizada. Storage bloquea el acceso anónimo. La aplicación candidata se auditó en la revisión `5ecefc1`. Contiene React, Express, MySQL, JWT y bcryptjs. El flujo de despliegue requiere autorización académica, preparación del código y configuración de las conexiones.
+La aplicación adaptada compila con Node 22. Express sirve React y la API desde el mismo origen. Se implementaron altas y búsquedas de pacientes, médicos y especialidades, citas con reprogramación y cancelación, atención vinculada a una cita e historial. La interfaz se adaptó al español. Se preparó un ZIP con el build y el backend.
 
-La [revisión de seguridad](SECURITY_REVIEW.md) registra los controles pendientes para asignación de citas, propiedad de historiales, funciones clínicas, validación y TLS. La [atribución](UPSTREAM_ATTRIBUTION.md) conserva el origen de la base propuesta.
+El registro público crea pacientes y rechaza roles de personal. Las cuentas se protegen con bcrypt y sesiones JWT con expiración. La API aplica permisos por registro, usa consultas parametrizadas y limita intentos de autenticación. La base evita dobles reservas mediante índices únicos y guarda la atención y el cierre de la cita juntos. App Service exige HTTPS, MySQL exige transporte seguro y Storage bloquea acceso anónimo. La conexión a Azure y el acceso privado a Blob requieren verificación con el paquete desplegado.
+
+La base MIT reutilizada aporta diseño React, paneles, rutas Express y el modelo relacional inicial. Se preservó su historial en el merge. Los aportes propios cubren controles por rol, inscripciones transaccionales, integridad de citas y atenciones, integración Blob, pruebas, restauración y despliegue. Consultar la [atribución](UPSTREAM_ATTRIBUTION.md) y la [revisión de seguridad](SECURITY_REVIEW.md).
 
 ## Verificación, recuperación y rendimiento
 
-Las comprobaciones realizadas y sus límites están en el [registro de pruebas](TEST_REPORT.md). Se verificaron siete días de retención en MySQL y alta disponibilidad desactivada. Una prueba de restauración deberá levantar una copia en un esquema aislado, verificar conteos y relaciones y registrar duración. La latencia deberá medirse sobre la aplicación propia desplegada.
+En MySQL local se aprobaron 32 comprobaciones HTTP, incluidas las negativas de permisos. La carga de 60 solicitudes a la ruta de salud con cuatro concurrentes registró cero errores y p95 de 25.1 ms. La copia lógica se restauró en un esquema aislado con huella idéntica para sus seis tablas. La restauración tardó 258 ms. Estos tiempos corresponden al entorno local. MySQL Azure conserva siete días de copias automáticas y tiene alta disponibilidad desactivada. Falta comprobar restauración desde Blob y medir la URL desplegada. Resultados y comandos en el [registro de pruebas](TEST_REPORT.md).
 
 ## Disponibilidad, escalabilidad y costos
 
@@ -32,4 +34,4 @@ El presupuesto mensual registrado es USD 5 con alertas al 50, 80 y 100 %. MySQL 
 
 ## Conclusión preliminar
 
-Los servicios administrados están disponibles y el proyecto tiene trazabilidad frente a la rúbrica. La validación del flujo clínico, el despliegue y la recuperación quedan pendientes. La [bitácora](PROGRESS.md) contiene el estado de ejecución.
+El flujo clínico y el control de acceso están verificados localmente. El artefacto está preparado para App Service. El estado del despliegue, la conectividad TLS, el almacenamiento privado y la demostración pública se registran en la [bitácora](PROGRESS.md).
