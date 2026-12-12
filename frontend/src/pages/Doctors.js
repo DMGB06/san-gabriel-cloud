@@ -97,8 +97,8 @@ const Doctors = () => {
   return (
     <div className="container" style={{ padding: '40px 20px' }}>
       <div className="page-header animate-fadeInUp">
-        <h1>Find Doctors</h1>
-        <p>Browse our qualified medical professionals</p>
+        <h1>Buscar médicos</h1>
+        <p>Consulta el catálogo de profesionales</p>
       </div>
 
       {/* Modern Search & Filter Section */}
@@ -128,7 +128,7 @@ const Doctors = () => {
             />
             <input
               type="text"
-              placeholder="Search doctors by name, department, or specialization..."
+              placeholder="Busca por nombre, área o especialidad…"
               value={filters.searchTerm}
               onChange={(e) => setFilters({ ...filters, searchTerm: e.target.value })}
               style={{
@@ -174,7 +174,7 @@ const Doctors = () => {
             }}
           >
             <Filter size={18} />
-            {showFilters ? 'Hide Filters' : 'Show Filters'}
+            {showFilters ? 'Ocultar filtros' : 'Mostrar filtros'}
           </button>
         </div>
 
@@ -209,7 +209,7 @@ const Doctors = () => {
           }}>
             <div className="form-group">
               <label style={{ fontWeight: '600', color: '#374151', marginBottom: '8px', display: 'block' }}>
-                Department
+                Área
               </label>
               <select
                 value={filters.department}
@@ -223,7 +223,7 @@ const Doctors = () => {
                   background: 'white'
                 }}
               >
-                <option value="">All Departments</option>
+                <option value="">Todas las áreas</option>
                 {departments.map((dept) => (
                   <option key={dept} value={dept}>{dept}</option>
                 ))}
@@ -231,13 +231,13 @@ const Doctors = () => {
             </div>
             <div className="form-group">
               <label style={{ fontWeight: '600', color: '#374151', marginBottom: '8px', display: 'block' }}>
-                Specialization
+                Especialidad
               </label>
               <input
                 type="text"
                 value={filters.specialization}
                 onChange={(e) => setFilters({ ...filters, specialization: e.target.value })}
-                placeholder="Enter specialization"
+                placeholder="Ingresa la especialidad"
                 style={{
                   width: '100%',
                   padding: '12px 16px',
@@ -277,7 +277,7 @@ const Doctors = () => {
         <div className="card animate-fadeIn" style={{ textAlign: 'center', padding: '40px' }}>
           <User size={48} color="#9ca3af" style={{ margin: '0 auto 16px' }} />
           <p style={{ color: '#6b7280' }}>
-            {doctors.length === 0 ? 'No doctors found' : 'No doctors match your search criteria'}
+            {doctors.length === 0 ? 'No se encontraron médicos' : 'Ningún médico coincide con la búsqueda'}
           </p>
           {doctors.length > 0 && (
             <button 
@@ -390,7 +390,7 @@ const Doctors = () => {
                       alignItems: 'center',
                       gap: '8px'
                     }}>
-                      <span style={{ fontWeight: '600' }}>Qualification:</span>
+                      <span style={{ fontWeight: '600' }}>Formación:</span>
                       <span>{doctor.qualification}</span>
                     </div>
                   )}
@@ -471,27 +471,27 @@ const Doctors = () => {
                   }}
                 >
                   <Calendar size={18} />
-                  Book Appointment
+                  Reservar cita
                 </button>
               )}
 
               {selectedDoctor === doctor.id && (
                 <div className="appointment-modal">
                   <div className="modal-content">
-                    <h3>Book Appointment with Dr. {doctor.name}</h3>
+                    <h3>Reservar cita con {doctor.name}</h3>
                     <form onSubmit={handleBookAppointment}>
                       <div className="form-group">
-                        <label>Date</label>
+                        <label>Fecha</label>
                         <input
                           type="date"
                           value={appointmentForm.appointment_date}
                           onChange={(e) => setAppointmentForm({ ...appointmentForm, appointment_date: e.target.value })}
-                          min={new Date().toISOString().split('T')[0]}
+                          min={new Intl.DateTimeFormat('sv-SE', { timeZone:'America/Lima' }).format(new Date())}
                           required
                         />
                       </div>
                       <div className="form-group">
-                        <label>Time</label>
+                        <label>Hora</label>
                         <input
                           type="time"
                           value={appointmentForm.appointment_time}
@@ -500,24 +500,24 @@ const Doctors = () => {
                         />
                       </div>
                       <div className="form-group">
-                        <label>Reason for Visit</label>
+                        <label>Motivo de la consulta</label>
                         <textarea
                           value={appointmentForm.reason}
                           onChange={(e) => setAppointmentForm({ ...appointmentForm, reason: e.target.value })}
                           rows="3"
-                          placeholder="Describe your symptoms or reason for consultation"
+                          placeholder="Describe un motivo ficticio"
                         />
                       </div>
                       <div style={{ display: 'flex', gap: '10px' }}>
                         <button type="submit" className="btn btn-success">
-                          Confirm Booking
+                          Confirmar cita
                         </button>
                         <button
                           type="button"
                           className="btn btn-secondary"
                           onClick={() => setSelectedDoctor(null)}
                         >
-                          Cancel
+                          Cancelar
                         </button>
                       </div>
                     </form>

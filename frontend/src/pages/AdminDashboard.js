@@ -7,8 +7,8 @@ const AdminDashboard = ({ data }) => {
 
   return (
     <div className="container" style={{ padding: '40px 20px' }}>
-      <h1>Admin Dashboard</h1>
-      <p className="dashboard-subtitle">Overview of hospital operations</p>
+      <h1>Panel administrativo</h1>
+      <p className="dashboard-subtitle">Resumen del centro</p>
 
       <div className="stats-grid">
         <div className="stat-card">
@@ -17,7 +17,7 @@ const AdminDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.totalDoctors}</h3>
-            <p>Total Doctors</p>
+            <p>Total de médicos</p>
           </div>
         </div>
 
@@ -27,7 +27,7 @@ const AdminDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.totalPatients}</h3>
-            <p>Total Patients</p>
+            <p>Total de pacientes</p>
           </div>
         </div>
 
@@ -37,7 +37,7 @@ const AdminDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.totalAppointments}</h3>
-            <p>Total Appointments</p>
+            <p>Total de citas</p>
           </div>
         </div>
 
@@ -47,13 +47,13 @@ const AdminDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.pendingAppointments}</h3>
-            <p>Pending Appointments</p>
+            <p>Citas pendientes</p>
           </div>
         </div>
       </div>
 
       <div className="dashboard-section">
-        <h2>Appointments by Status</h2>
+        <h2>Citas por estado</h2>
         <div className="card">
           <div className="status-grid">
             {appointmentsByStatus.map((item) => (
@@ -69,18 +69,18 @@ const AdminDashboard = ({ data }) => {
       </div>
 
       <div className="dashboard-section">
-        <h2>Recent Appointments</h2>
+        <h2>Citas recientes</h2>
         <div className="card">
           <div className="table-responsive">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Patient</th>
-                  <th>Doctor</th>
-                  <th>Department</th>
-                  <th>Date</th>
-                  <th>Time</th>
-                  <th>Status</th>
+                  <th>Paciente</th>
+                  <th>Médico</th>
+                  <th>Área</th>
+                  <th>Fecha</th>
+                  <th>Hora</th>
+                  <th>Estado</th>
                 </tr>
               </thead>
               <tbody>
@@ -89,7 +89,7 @@ const AdminDashboard = ({ data }) => {
                     <td>{appointment.patient_name}</td>
                     <td>{appointment.doctor_name}</td>
                     <td>{appointment.department}</td>
-                    <td>{new Date(appointment.appointment_date).toLocaleDateString()}</td>
+                    <td>{new Date(appointment.appointment_date).toLocaleDateString('es-PE', { timeZone: 'UTC' })}</td>
                     <td>{appointment.appointment_time}</td>
                     <td>
                       <span className={`badge badge-${appointment.status}`}>

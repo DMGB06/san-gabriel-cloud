@@ -7,8 +7,8 @@ const DoctorDashboard = ({ data }) => {
 
   return (
     <div className="container" style={{ padding: '40px 20px' }}>
-      <h1>Doctor Dashboard</h1>
-      <p className="dashboard-subtitle">Manage your appointments and patients</p>
+      <h1>Panel médico</h1>
+      <p className="dashboard-subtitle">Consulta tus citas y pacientes</p>
 
       <div className="stats-grid">
         <div className="stat-card">
@@ -17,7 +17,7 @@ const DoctorDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.todayAppointmentsCount}</h3>
-            <p>Today's Appointments</p>
+            <p>Citas de hoy</p>
           </div>
         </div>
 
@@ -27,7 +27,7 @@ const DoctorDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.totalPatients}</h3>
-            <p>Total Patients</p>
+            <p>Total de pacientes</p>
           </div>
         </div>
 
@@ -37,27 +37,27 @@ const DoctorDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.totalAppointments}</h3>
-            <p>Total Appointments</p>
+            <p>Total de citas</p>
           </div>
         </div>
       </div>
 
       <div className="dashboard-section">
-        <h2>Today's Appointments</h2>
+        <h2>Citas de hoy</h2>
         <div className="card">
           {todayAppointments.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#6b7280' }}>No appointments for today</p>
+            <p style={{ textAlign: 'center', color: '#6b7280' }}>Sin citas para hoy</p>
           ) : (
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Time</th>
-                    <th>Patient</th>
-                    <th>Age</th>
-                    <th>Gender</th>
-                    <th>Contact</th>
-                    <th>Status</th>
+                    <th>Hora</th>
+                    <th>Paciente</th>
+                    <th>Edad</th>
+                    <th>Sexo</th>
+                    <th>Teléfono</th>
+                    <th>Estado</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -83,26 +83,26 @@ const DoctorDashboard = ({ data }) => {
       </div>
 
       <div className="dashboard-section">
-        <h2>Upcoming Appointments</h2>
+        <h2>Próximas citas</h2>
         <div className="card">
           {upcomingAppointments.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#6b7280' }}>No upcoming appointments</p>
+            <p style={{ textAlign: 'center', color: '#6b7280' }}>Sin próximas citas</p>
           ) : (
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Patient</th>
-                    <th>Contact</th>
-                    <th>Status</th>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Paciente</th>
+                    <th>Teléfono</th>
+                    <th>Estado</th>
                   </tr>
                 </thead>
                 <tbody>
                   {upcomingAppointments.map((appointment) => (
                     <tr key={appointment.id}>
-                      <td>{new Date(appointment.appointment_date).toLocaleDateString()}</td>
+                      <td>{new Date(appointment.appointment_date).toLocaleDateString('es-PE', { timeZone: 'UTC' })}</td>
                       <td>{appointment.appointment_time}</td>
                       <td>{appointment.patient_name}</td>
                       <td>{appointment.contact || 'N/A'}</td>

@@ -1,211 +1,73 @@
-const { pool } = require('../config/db');
+const { pool, transaction } = require('../config/db');
+const { handle, httpError, id, text } = require('../utils/http');
 
-// @desc    Create medical record
-// @route   POST /api/medical-records
-// @access  Private (Doctor)
-const createMedicalRecord = async (req, res) => {
-  try {
-    let { patient_id, appointment_id, diagnosis, prescription, treatment, notes, record_date } = req.body;
-    const userId = req.user.id;
+const selectRecords = `
+  SELECT mr.*,pu.name AS patient_name,du.name AS doctor_name,d.department,d.specialization
+  FROM medical_records mr JOIN patients p ON p.id=mr.patient_id
+  JOIN users pu ON pu.id=p.user_id JOIN doctors d ON d.id=mr.doctor_id
+  JOIN users du ON du.id=d.user_id`;
+const scope = (role) => role === 'patient' ? 'p.user_id=?' : 'd.user_id=?';
 
-    // Get doctor_id from user_id
-    const [doctors] = await pool.query('SELECT id FROM doctors WHERE user_id = ?', [userId]);
-    
-    if (doctors.length === 0) {
-      return res.status(403).json({ message: 'Only doctors can create medical records' });
-    }
+function recordFields(body) {
+  return [text(body.diagnosis,4000,true), text(body.prescription,4000),
+    text(body.treatment,4000), text(body.notes,4000)];
+}
 
-    const doctor_id = doctors[0].id;
-
-    // If patient_id not provided but appointment_id is, get patient_id from appointment
-    if (!patient_id && appointment_id) {
-      const [appointments] = await pool.query('SELECT patient_id FROM appointments WHERE id = ?', [appointment_id]);
-      if (appointments.length > 0) {
-        patient_id = appointments[0].patient_id;
-      }
-    }
-
-    // Verify patient exists
-    if (!patient_id) {
-      return res.status(400).json({ message: 'Patient ID is required' });
-    }
-
-    const [patients] = await pool.query('SELECT id FROM patients WHERE id = ?', [patient_id]);
-    
-    if (patients.length === 0) {
-      return res.status(404).json({ message: 'Patient not found' });
-    }
-
-    // Create medical record
-    const [result] = await pool.query(
-      `INSERT INTO medical_records 
-       (patient_id, doctor_id, appointment_id, diagnosis, prescription, treatment, notes, record_date) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [patient_id, doctor_id, appointment_id || null, diagnosis, prescription, treatment, notes, record_date]
+const createMedicalRecord = handle(async (req, res) => {
+  const appointmentId = id(req.body.appointment_id);
+  const fields = recordFields(req.body);
+  const recordId = await transaction(async (db) => {
+    const [[row]] = await db.execute(
+      `SELECT a.patient_id,a.doctor_id,a.status FROM appointments a JOIN doctors d ON d.id=a.doctor_id
+       WHERE a.id=? AND d.user_id=? FOR UPDATE`, [appointmentId, req.user.id]
     );
-
-    res.status(201).json({
-      success: true,
-      message: 'Medical record created successfully',
-      data: {
-        id: result.insertId
-      }
-    });
-  } catch (error) {
-    console.error('Create medical record error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
-
-// @desc    Get medical records
-// @route   GET /api/medical-records
-// @access  Private
-const getMedicalRecords = async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const userRole = req.user.role;
-    const { patient_id } = req.query;
-
-    let query = `
-      SELECT 
-        mr.*,
-        u1.name as patient_name,
-        u2.name as doctor_name,
-        d.department, d.specialization
-      FROM medical_records mr
-      JOIN patients p ON mr.patient_id = p.id
-      JOIN users u1 ON p.user_id = u1.id
-      JOIN doctors doc ON mr.doctor_id = doc.id
-      JOIN users u2 ON doc.user_id = u2.id
-      JOIN doctors d ON mr.doctor_id = d.id
-    `;
-
-    let params = [];
-
-    if (userRole === 'patient') {
-      query += ' WHERE p.user_id = ?';
-      params.push(userId);
-    } else if (userRole === 'doctor') {
-      query += ' WHERE doc.user_id = ?';
-      params.push(userId);
-      
-      if (patient_id) {
-        query += ' AND mr.patient_id = ?';
-        params.push(patient_id);
-      }
-    } else if (userRole === 'admin' && patient_id) {
-      query += ' WHERE mr.patient_id = ?';
-      params.push(patient_id);
+    if (!row || (req.body.patient_id && id(req.body.patient_id) !== row.patient_id)) {
+      throw httpError(404, 'Cita no encontrada');
     }
-
-    query += ' ORDER BY mr.record_date DESC';
-
-    const [records] = await pool.query(query, params);
-
-    res.json({
-      success: true,
-      count: records.length,
-      data: records
-    });
-  } catch (error) {
-    console.error('Get medical records error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
-
-// @desc    Get single medical record
-// @route   GET /api/medical-records/:id
-// @access  Private
-const getMedicalRecord = async (req, res) => {
-  try {
-    const recordId = req.params.id;
-
-    const [records] = await pool.query(
-      `SELECT 
-        mr.*,
-        u1.name as patient_name, u1.email as patient_email,
-        u2.name as doctor_name, u2.email as doctor_email,
-        d.department, d.specialization
-      FROM medical_records mr
-      JOIN patients p ON mr.patient_id = p.id
-      JOIN users u1 ON p.user_id = u1.id
-      JOIN doctors doc ON mr.doctor_id = doc.id
-      JOIN users u2 ON doc.user_id = u2.id
-      JOIN doctors d ON mr.doctor_id = d.id
-      WHERE mr.id = ?`,
-      [recordId]
+    if (['completed','cancelled'].includes(row.status)) {
+      throw httpError(409, 'La cita ya está cerrada');
+    }
+    const [result] = await db.execute(
+      `INSERT INTO medical_records
+       (patient_id,doctor_id,appointment_id,diagnosis,prescription,treatment,notes,record_date)
+       VALUES (?,?,?,?,?,?,?, DATE(UTC_TIMESTAMP() - INTERVAL 5 HOUR))`,
+      [row.patient_id,row.doctor_id,appointmentId,...fields]
     );
+    await db.execute("UPDATE appointments SET status='completed' WHERE id=?", [appointmentId]);
+    return result.insertId;
+  });
+  res.status(201).json({ success: true, data: { id: recordId } });
+});
 
-    if (records.length === 0) {
-      return res.status(404).json({ message: 'Medical record not found' });
-    }
+const getMedicalRecords = handle(async (req, res) => {
+  const patient = req.query.patient_id == null ? null : id(req.query.patient_id);
+  const [rows] = await pool.execute(
+    `${selectRecords} WHERE ${scope(req.user.role)} AND (? IS NULL OR mr.patient_id=?)
+     ORDER BY mr.record_date DESC,mr.id DESC LIMIT 200`, [req.user.id, patient, patient]
+  );
+  res.json({ success: true, count: rows.length, data: rows });
+});
 
-    res.json({
-      success: true,
-      data: records[0]
-    });
-  } catch (error) {
-    console.error('Get medical record error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
+async function findRecord(recordId, user) {
+  const [[record]] = await pool.execute(
+    `${selectRecords} WHERE mr.id=? AND ${scope(user.role)}`, [recordId, user.id]
+  );
+  if (!record) throw httpError(404, 'Atención no encontrada');
+  return record;
+}
 
-// @desc    Update medical record
-// @route   PUT /api/medical-records/:id
-// @access  Private (Doctor)
-const updateMedicalRecord = async (req, res) => {
-  try {
-    const recordId = req.params.id;
-    const { diagnosis, prescription, treatment, notes } = req.body;
+const getMedicalRecord = handle(async (req, res) => {
+  res.json({ success: true, data: await findRecord(id(req.params.id), req.user) });
+});
 
-    const [result] = await pool.query(
-      `UPDATE medical_records 
-       SET diagnosis = ?, prescription = ?, treatment = ?, notes = ?
-       WHERE id = ?`,
-      [diagnosis, prescription, treatment, notes, recordId]
-    );
+const updateMedicalRecord = handle(async (req, res) => {
+  const [result] = await pool.execute(
+    `UPDATE medical_records mr JOIN doctors d ON d.id=mr.doctor_id
+     SET mr.diagnosis=?,mr.prescription=?,mr.treatment=?,mr.notes=? WHERE mr.id=? AND d.user_id=?`,
+    [...recordFields(req.body), id(req.params.id), req.user.id]
+  );
+  if (!result.affectedRows) throw httpError(404, 'Atención no encontrada');
+  res.json({ success: true });
+});
 
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: 'Medical record not found' });
-    }
-
-    res.json({
-      success: true,
-      message: 'Medical record updated successfully'
-    });
-  } catch (error) {
-    console.error('Update medical record error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
-
-// @desc    Delete medical record
-// @route   DELETE /api/medical-records/:id
-// @access  Private (Doctor/Admin)
-const deleteMedicalRecord = async (req, res) => {
-  try {
-    const recordId = req.params.id;
-
-    const [result] = await pool.query('DELETE FROM medical_records WHERE id = ?', [recordId]);
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: 'Medical record not found' });
-    }
-
-    res.json({
-      success: true,
-      message: 'Medical record deleted successfully'
-    });
-  } catch (error) {
-    console.error('Delete medical record error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
-
-module.exports = {
-  createMedicalRecord,
-  getMedicalRecords,
-  getMedicalRecord,
-  updateMedicalRecord,
-  deleteMedicalRecord
-};
+module.exports = { createMedicalRecord, getMedicalRecords, getMedicalRecord, updateMedicalRecord, findRecord };

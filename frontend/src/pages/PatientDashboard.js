@@ -5,12 +5,12 @@ import './Dashboard.css';
 
 const PatientDashboard = ({ data }) => {
   const navigate = useNavigate();
-  const { stats, upcomingAppointments, pastAppointments, recentRecords } = data;
+  const { stats, upcomingAppointments, recentRecords } = data;
 
   return (
     <div className="container" style={{ padding: '40px 20px' }}>
-      <h1>Patient Dashboard</h1>
-      <p className="dashboard-subtitle">Manage your health appointments and records</p>
+      <h1>Panel del paciente</h1>
+      <p className="dashboard-subtitle">Consulta tus citas y atenciones</p>
 
       <div className="stats-grid">
         <div className="stat-card">
@@ -19,7 +19,7 @@ const PatientDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.upcomingAppointmentsCount}</h3>
-            <p>Upcoming Appointments</p>
+            <p>Próximas citas</p>
           </div>
         </div>
 
@@ -29,7 +29,7 @@ const PatientDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.totalAppointments}</h3>
-            <p>Total Appointments</p>
+            <p>Total de citas</p>
           </div>
         </div>
 
@@ -39,14 +39,14 @@ const PatientDashboard = ({ data }) => {
           </div>
           <div className="stat-content">
             <h3>{stats.medicalRecordsCount}</h3>
-            <p>Medical Records</p>
+            <p>Historial de atenciones</p>
           </div>
         </div>
       </div>
 
       <div className="dashboard-actions">
         <button className="btn btn-primary" onClick={() => navigate('/doctors')}>
-          Book New Appointment
+          Reservar cita
         </button>
         <button className="btn btn-secondary" onClick={() => navigate('/medical-records')}>
           View Medical Records
@@ -54,26 +54,26 @@ const PatientDashboard = ({ data }) => {
       </div>
 
       <div className="dashboard-section">
-        <h2>Upcoming Appointments</h2>
+        <h2>Próximas citas</h2>
         <div className="card">
           {upcomingAppointments.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#6b7280' }}>No upcoming appointments</p>
+            <p style={{ textAlign: 'center', color: '#6b7280' }}>Sin próximas citas</p>
           ) : (
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Time</th>
-                    <th>Doctor</th>
-                    <th>Department</th>
-                    <th>Status</th>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Médico</th>
+                    <th>Área</th>
+                    <th>Estado</th>
                   </tr>
                 </thead>
                 <tbody>
                   {upcomingAppointments.map((appointment) => (
                     <tr key={appointment.id}>
-                      <td>{new Date(appointment.appointment_date).toLocaleDateString()}</td>
+                      <td>{new Date(appointment.appointment_date).toLocaleDateString('es-PE', { timeZone: 'UTC' })}</td>
                       <td>{appointment.appointment_time}</td>
                       <td>{appointment.doctor_name}</td>
                       <td>{appointment.department}</td>
@@ -92,25 +92,25 @@ const PatientDashboard = ({ data }) => {
       </div>
 
       <div className="dashboard-section">
-        <h2>Recent Medical Records</h2>
+        <h2>Atenciones recientes</h2>
         <div className="card">
           {recentRecords.length === 0 ? (
-            <p style={{ textAlign: 'center', color: '#6b7280' }}>No medical records yet</p>
+            <p style={{ textAlign: 'center', color: '#6b7280' }}>Aún no hay atenciones</p>
           ) : (
             <div className="table-responsive">
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Doctor</th>
-                    <th>Department</th>
-                    <th>Diagnosis</th>
+                    <th>Fecha</th>
+                    <th>Médico</th>
+                    <th>Área</th>
+                    <th>Diagnóstico</th>
                   </tr>
                 </thead>
                 <tbody>
                   {recentRecords.map((record) => (
                     <tr key={record.id}>
-                      <td>{new Date(record.record_date).toLocaleDateString()}</td>
+                      <td>{new Date(record.record_date).toLocaleDateString('es-PE', { timeZone: 'UTC' })}</td>
                       <td>{record.doctor_name}</td>
                       <td>{record.department}</td>
                       <td>{record.diagnosis.substring(0, 50)}...</td>

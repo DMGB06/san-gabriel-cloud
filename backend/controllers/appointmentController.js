@@ -1,245 +1,101 @@
-const { pool } = require('../config/db');
-const { sendEmail } = require('../utils/emailService');
+const { pool, transaction } = require('../config/db');
+const { handle, httpError, id, text } = require('../utils/http');
 
-// @desc    Create new appointment
-// @route   POST /api/appointments
-// @access  Private (Patient)
-const createAppointment = async (req, res) => {
-  try {
-    const { doctor_id, appointment_date, appointment_time, reason } = req.body;
-    const userId = req.user.id;
+const selectAppointments = `
+  SELECT a.*,p.user_id AS patient_user_id,d.user_id AS doctor_user_id,
+    pu.name AS patient_name,du.name AS doctor_name,d.department,d.specialization
+  FROM appointments a
+  JOIN patients p ON p.id=a.patient_id JOIN users pu ON pu.id=p.user_id
+  JOIN doctors d ON d.id=a.doctor_id JOIN users du ON du.id=d.user_id`;
 
-    // Get patient_id from user_id
-    const [patients] = await pool.query('SELECT id FROM patients WHERE user_id = ?', [userId]);
-    
-    if (patients.length === 0) {
-      return res.status(404).json({ message: 'Patient profile not found' });
-    }
+const access = {
+  patient: 'p.user_id=?',
+  doctor: 'd.user_id=?',
+  admin: '1=1'
+};
 
-    const patient_id = patients[0].id;
+function appointmentScope(user) {
+  return [access[user.role], user.role === 'admin' ? [] : [user.id]];
+}
 
-    // Check if doctor exists
-    const [doctors] = await pool.query('SELECT * FROM doctors WHERE id = ?', [doctor_id]);
-    
-    if (doctors.length === 0) {
-      return res.status(404).json({ message: 'Doctor not found' });
-    }
-
-    // Check for conflicting appointments
-    const [conflicts] = await pool.query(
-      'SELECT * FROM appointments WHERE doctor_id = ? AND appointment_date = ? AND appointment_time = ? AND status != ?',
-      [doctor_id, appointment_date, appointment_time, 'cancelled']
-    );
-
-    if (conflicts.length > 0) {
-      return res.status(400).json({ message: 'This time slot is already booked' });
-    }
-
-    // Create appointment
-    const [result] = await pool.query(
-      'INSERT INTO appointments (patient_id, doctor_id, appointment_date, appointment_time, reason, status) VALUES (?, ?, ?, ?, ?, ?)',
-      [patient_id, doctor_id, appointment_date, appointment_time, reason, 'pending']
-    );
-
-    // Send confirmation email
-    try {
-      await sendEmail({
-        to: req.user.email,
-        subject: 'Appointment Booking Confirmation',
-        text: `Your appointment has been booked for ${appointment_date} at ${appointment_time}. Status: Pending confirmation.`
-      });
-    } catch (emailError) {
-      console.error('Email sending failed:', emailError);
-    }
-
-    res.status(201).json({
-      success: true,
-      message: 'Appointment created successfully',
-      data: {
-        id: result.insertId,
-        patient_id,
-        doctor_id,
-        appointment_date,
-        appointment_time,
-        status: 'pending'
-      }
-    });
-  } catch (error) {
-    console.error('Create appointment error:', error);
-    res.status(500).json({ message: 'Server error' });
+function schedule(date, time) {
+  const now = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'America/Lima', dateStyle: 'short', timeStyle: 'short'
+  }).format(new Date());
+  const parsed = new Date(date + 'T00:00:00Z');
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(parsed.valueOf()) || parsed.toISOString().slice(0,10) !== date ||
+      typeof time !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d(?::00)?$/.test(time) ||
+      `${date} ${time.slice(0,5)}` <= now) {
+    throw httpError(400, 'Selecciona una fecha y hora futuras de Lima');
   }
-};
+  return [date, time.slice(0,5)];
+}
 
-// @desc    Get all appointments (with filters)
-// @route   GET /api/appointments
-// @access  Private
-const getAppointments = async (req, res) => {
-  try {
-    const userId = req.user.id;
-    const userRole = req.user.role;
+const createAppointment = handle(async (req, res) => {
+  const [date, time] = schedule(req.body.appointment_date, req.body.appointment_time);
+  const doctor = id(req.body.doctor_id);
+  const reason = text(req.body.reason, 1000, true);
+  const association = req.user.role === 'admin' ? 'id' : 'user_id';
+  const [[patient]] = await pool.execute(
+    `SELECT id FROM patients WHERE ${association}=?`,
+    [req.user.role === 'admin' ? id(req.body.patient_id) : req.user.id]
+  );
+  if (!patient) throw httpError(404, 'Paciente no encontrado');
+  const [[provider]] = await pool.execute('SELECT id FROM doctors WHERE id=?', [doctor]);
+  if (!provider) throw httpError(404, 'Médico no encontrado');
+  const [result] = await pool.execute(
+    `INSERT INTO appointments (patient_id,doctor_id,appointment_date,appointment_time,reason)
+     VALUES (?,?,?,?,?)`, [patient.id, doctor, date, time, reason]
+  );
+  res.status(201).json({ success: true, data: { id: result.insertId, status: 'pending' } });
+});
 
-    let query = `
-      SELECT 
-        a.*,
-        u1.name as patient_name, u1.email as patient_email,
-        u2.name as doctor_name, u2.email as doctor_email,
-        d.department, d.specialization
-      FROM appointments a
-      JOIN patients p ON a.patient_id = p.id
-      JOIN users u1 ON p.user_id = u1.id
-      JOIN doctors doc ON a.doctor_id = doc.id
-      JOIN users u2 ON doc.user_id = u2.id
-      JOIN doctors d ON a.doctor_id = d.id
-    `;
+const getAppointments = handle(async (req, res) => {
+  const [scope, params] = appointmentScope(req.user);
+  const [rows] = await pool.execute(
+    `${selectAppointments} WHERE ${scope}
+     ORDER BY a.appointment_date DESC,a.appointment_time DESC,a.id DESC LIMIT 200`, params
+  );
+  res.json({ success: true, count: rows.length, data: rows });
+});
 
-    let params = [];
+const getAppointment = handle(async (req, res) => {
+  const [scope, params] = appointmentScope(req.user);
+  const [[row]] = await pool.execute(
+    `${selectAppointments} WHERE a.id=? AND ${scope}`, [id(req.params.id), ...params]
+  );
+  if (!row) throw httpError(404, 'Cita no encontrada');
+  res.json({ success: true, data: row });
+});
 
-    if (userRole === 'patient') {
-      query += ' WHERE p.user_id = ?';
-      params.push(userId);
-    } else if (userRole === 'doctor') {
-      query += ' WHERE doc.user_id = ?';
-      params.push(userId);
-    }
-    // Admin sees all appointments
-
-    query += ' ORDER BY a.appointment_date DESC, a.appointment_time DESC';
-
-    const [appointments] = await pool.query(query, params);
-
-    res.json({
-      success: true,
-      count: appointments.length,
-      data: appointments
-    });
-  } catch (error) {
-    console.error('Get appointments error:', error);
-    res.status(500).json({ message: 'Server error' });
+const updateAppointment = handle(async (req, res) => {
+  const [scope, params] = appointmentScope(req.user);
+  const appointmentId = id(req.params.id);
+  const { status, appointment_date: date, appointment_time: time } = req.body;
+  if (!['pending','confirmed','cancelled'].includes(status)) {
+    throw httpError(400, 'Estado de cita inválido');
   }
-};
-
-// @desc    Get single appointment
-// @route   GET /api/appointments/:id
-// @access  Private
-const getAppointment = async (req, res) => {
-  try {
-    const appointmentId = req.params.id;
-
-    const [appointments] = await pool.query(
-      `SELECT 
-        a.*,
-        u1.name as patient_name, u1.email as patient_email,
-        u2.name as doctor_name, u2.email as doctor_email,
-        d.department, d.specialization
-      FROM appointments a
-      JOIN patients p ON a.patient_id = p.id
-      JOIN users u1 ON p.user_id = u1.id
-      JOIN doctors doc ON a.doctor_id = doc.id
-      JOIN users u2 ON doc.user_id = u2.id
-      JOIN doctors d ON a.doctor_id = d.id
-      WHERE a.id = ?`,
-      [appointmentId]
+  if (req.user.role === 'patient' && (status !== 'cancelled' || date != null || time != null)) {
+    throw httpError(403, 'El paciente puede cancelar sus citas');
+  }
+  const rescheduled = date != null || time != null ? schedule(date, time) : null;
+  const notes = req.user.role === 'patient' ? null : text(req.body.notes, 1000);
+  await transaction(async (db) => {
+    const [[row]] = await db.execute(
+      `${selectAppointments} WHERE a.id=? AND ${scope} FOR UPDATE`, [appointmentId, ...params]
     );
-
-    if (appointments.length === 0) {
-      return res.status(404).json({ message: 'Appointment not found' });
+    if (!row) throw httpError(404, 'Cita no encontrada');
+    if (['cancelled','completed'].includes(row.status)) {
+      throw httpError(409, 'La cita ya está cerrada');
     }
-
-    res.json({
-      success: true,
-      data: appointments[0]
-    });
-  } catch (error) {
-    console.error('Get appointment error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
-
-// @desc    Update appointment status
-// @route   PUT /api/appointments/:id
-// @access  Private (Patient can cancel, Doctor/Admin can update status)
-const updateAppointment = async (req, res) => {
-  try {
-    const appointmentId = req.params.id;
-    const { status, notes } = req.body;
-    const userId = req.user.id;
-    const userRole = req.user.role;
-
-    // Get appointment details first
-    const [appointments] = await pool.query(
-      `SELECT a.*, p.user_id as patient_user_id, doc.user_id as doctor_user_id 
-       FROM appointments a 
-       JOIN patients p ON a.patient_id = p.id 
-       JOIN doctors doc ON a.doctor_id = doc.id 
-       WHERE a.id = ?`,
-      [appointmentId]
+    await db.execute(
+      `UPDATE appointments SET status=?,notes=COALESCE(?,notes),
+       appointment_date=COALESCE(?,appointment_date),appointment_time=COALESCE(?,appointment_time)
+       WHERE id=?`, [status, notes, rescheduled?.[0] || null, rescheduled?.[1] || null, appointmentId]
     );
+  });
+  res.json({ success: true });
+});
 
-    if (appointments.length === 0) {
-      return res.status(404).json({ message: 'Appointment not found' });
-    }
-
-    const appointment = appointments[0];
-
-    // Check permissions
-    if (userRole === 'patient') {
-      // Patients can only cancel their own appointments
-      if (appointment.patient_user_id !== userId) {
-        return res.status(403).json({ message: 'You can only update your own appointments' });
-      }
-      if (status !== 'cancelled') {
-        return res.status(403).json({ message: 'Patients can only cancel appointments' });
-      }
-    } else if (userRole === 'doctor') {
-      // Doctors can update appointments for their patients
-      if (appointment.doctor_user_id !== userId) {
-        return res.status(403).json({ message: 'You can only update appointments with your patients' });
-      }
-    }
-    // Admins can update any appointment
-
-    const [result] = await pool.query(
-      'UPDATE appointments SET status = ?, notes = ? WHERE id = ?',
-      [status, notes || null, appointmentId]
-    );
-
-    res.json({
-      success: true,
-      message: 'Appointment updated successfully'
-    });
-  } catch (error) {
-    console.error('Update appointment error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
-
-// @desc    Delete appointment
-// @route   DELETE /api/appointments/:id
-// @access  Private
-const deleteAppointment = async (req, res) => {
-  try {
-    const appointmentId = req.params.id;
-
-    const [result] = await pool.query('DELETE FROM appointments WHERE id = ?', [appointmentId]);
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: 'Appointment not found' });
-    }
-
-    res.json({
-      success: true,
-      message: 'Appointment deleted successfully'
-    });
-  } catch (error) {
-    console.error('Delete appointment error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
-
-module.exports = {
-  createAppointment,
-  getAppointments,
-  getAppointment,
-  updateAppointment,
-  deleteAppointment
-};
+module.exports = { createAppointment, getAppointments, getAppointment, updateAppointment };

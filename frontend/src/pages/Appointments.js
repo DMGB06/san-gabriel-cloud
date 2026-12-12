@@ -54,7 +54,11 @@ const Appointments = () => {
 
   const handleUpdateStatus = async (appointmentId) => {
     try {
-      await appointmentAPI.update(appointmentId, statusUpdate);
+      const { appointment_date, appointment_time, ...changes } = statusUpdate;
+      await appointmentAPI.update(appointmentId, {
+        ...changes,
+        ...(appointment_date || appointment_time ? { appointment_date, appointment_time } : {})
+      });
       setSelectedAppointment(null);
       setStatusUpdate({ status: '', notes: '' });
       fetchAppointments();
@@ -87,8 +91,8 @@ const Appointments = () => {
   return (
     <div className="container" style={{ padding: '40px 20px' }}>
       <div className="page-header animate-fadeInUp">
-        <h1>Appointments</h1>
-        <p>Manage your appointments</p>
+        <h1>Citas</h1>
+        <p>Consulta y administra citas</p>
       </div>
 
       {/* Modern Filter Section */}
@@ -107,7 +111,7 @@ const Appointments = () => {
           justifyContent: 'center'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <label style={{ fontWeight: '600', color: '#374151', fontSize: '14px' }}>Filter:</label>
+            <label style={{ fontWeight: '600', color: '#374151', fontSize: '14px' }}>Filtro:</label>
             <select 
               value={filter} 
               onChange={(e) => setFilter(e.target.value)}
@@ -121,19 +125,19 @@ const Appointments = () => {
                 minWidth: '140px'
               }}
             >
-              <option value="all">All Status</option>
-              <option value="pending">Pending</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="all">Todos los estados</option>
+              <option value="pending">Pendiente</option>
+              <option value="confirmed">Confirmada</option>
+              <option value="completed">Atendida</option>
+              <option value="cancelled">Cancelada</option>
             </select>
           </div>
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <label style={{ fontWeight: '600', color: '#374151', fontSize: '14px' }}>Search:</label>
+            <label style={{ fontWeight: '600', color: '#374151', fontSize: '14px' }}>Buscar:</label>
             <input
               type="text"
-              placeholder={user.role === 'patient' ? 'Search doctors...' : 'Search patients...'}
+              placeholder={user.role === 'patient' ? 'Buscar médicos…' : 'Buscar pacientes…'}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{
@@ -166,7 +170,7 @@ const Appointments = () => {
         <div className="card" style={{ textAlign: 'center', padding: '40px' }}>
           <Calendar size={48} color="#9ca3af" style={{ margin: '0 auto 16px' }} />
           <p style={{ color: '#6b7280' }}>
-            {appointments.length === 0 ? 'No appointments found' : 'No appointments match your search criteria'}
+            {appointments.length === 0 ? 'No se encontraron citas' : 'Ninguna cita coincide con la búsqueda'}
           </p>
           {appointments.length > 0 && (
             <button 
@@ -194,7 +198,7 @@ const Appointments = () => {
                   {appointment.status}
                 </span>
                 <span className="appointment-date">
-                  {new Date(appointment.appointment_date).toLocaleDateString()}
+                  {new Date(appointment.appointment_date).toLocaleDateString('es-PE', { timeZone: 'UTC' })}
                 </span>
               </div>
 
@@ -211,11 +215,11 @@ const Appointments = () => {
                       <span>Dr. {appointment.doctor_name}</span>
                     </div>
                     <div className="appointment-info">
-                      <span className="info-label">Department:</span>
+                      <span className="info-label">Área:</span>
                       <span>{appointment.department}</span>
                     </div>
                     <div className="appointment-info">
-                      <span className="info-label">Specialization:</span>
+                      <span className="info-label">Especialidad:</span>
                       <span>{appointment.specialization}</span>
                     </div>
                   </>
@@ -228,7 +232,7 @@ const Appointments = () => {
                       <span>{appointment.patient_name}</span>
                     </div>
                     <div className="appointment-info">
-                      <span className="info-label">Email:</span>
+                      <span className="info-label">Correo:</span>
                       <span>{appointment.patient_email}</span>
                     </div>
                   </>
@@ -236,14 +240,14 @@ const Appointments = () => {
 
                 {appointment.reason && (
                   <div className="appointment-reason">
-                    <span className="info-label">Reason:</span>
+                    <span className="info-label">Motivo:</span>
                     <p>{appointment.reason}</p>
                   </div>
                 )}
 
                 {appointment.notes && (
                   <div className="appointment-notes">
-                    <span className="info-label">Notes:</span>
+                    <span className="info-label">Observaciones:</span>
                     <p>{appointment.notes}</p>
                   </div>
                 )}
@@ -255,11 +259,11 @@ const Appointments = () => {
                     className="btn btn-danger btn-sm"
                     onClick={() => handleCancelAppointment(appointment.id)}
                   >
-                    Cancel
+                    Cancelar
                   </button>
                 )}
 
-                {(user.role === 'doctor' || user.role === 'admin') && (
+                {(user.role === 'doctor' || user.role === 'admin') && ['pending','confirmed'].includes(appointment.status) && (
                   <button
                     className="btn btn-primary btn-sm"
                     onClick={() => {
@@ -267,7 +271,7 @@ const Appointments = () => {
                       setStatusUpdate({ status: appointment.status, notes: appointment.notes || '' });
                     }}
                   >
-                    Update Status
+                    Modificar cita
                   </button>
                 )}
               </div>
@@ -275,19 +279,26 @@ const Appointments = () => {
               {selectedAppointment === appointment.id && (
                 <div className="status-update-form">
                   <div className="form-group">
-                    <label>Status</label>
+                    <label>Estado</label>
                     <select
                       value={statusUpdate.status}
                       onChange={(e) => setStatusUpdate({ ...statusUpdate, status: e.target.value })}
                     >
-                      <option value="pending">Pending</option>
-                      <option value="confirmed">Confirmed</option>
-                      <option value="completed">Completed</option>
-                      <option value="cancelled">Cancelled</option>
+                      <option value="pending">Pendiente</option>
+                      <option value="confirmed">Confirmada</option>
+                      <option value="cancelled">Cancelada</option>
                     </select>
                   </div>
                   <div className="form-group">
-                    <label>Notes</label>
+                    <label htmlFor={`date-${appointment.id}`}>Nueva fecha de Lima</label>
+                    <input id={`date-${appointment.id}`} type="date" value={statusUpdate.appointment_date || ''}
+                      onChange={e => setStatusUpdate({...statusUpdate, appointment_date:e.target.value})} />
+                    <label htmlFor={`time-${appointment.id}`}>Nueva hora de Lima</label>
+                    <input id={`time-${appointment.id}`} type="time" value={statusUpdate.appointment_time || ''}
+                      onChange={e => setStatusUpdate({...statusUpdate, appointment_time:e.target.value})} />
+                  </div>
+                  <div className="form-group">
+                    <label>Observaciones</label>
                     <textarea
                       value={statusUpdate.notes}
                       onChange={(e) => setStatusUpdate({ ...statusUpdate, notes: e.target.value })}
@@ -299,13 +310,13 @@ const Appointments = () => {
                       className="btn btn-success btn-sm"
                       onClick={() => handleUpdateStatus(appointment.id)}
                     >
-                      Save
+                      Guardar
                     </button>
                     <button
                       className="btn btn-secondary btn-sm"
                       onClick={() => setSelectedAppointment(null)}
                     >
-                      Cancel
+                      Cancelar
                     </button>
                   </div>
                 </div>

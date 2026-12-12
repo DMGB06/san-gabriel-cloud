@@ -1,31 +1,46 @@
-const mysql = require('mysql2');
+const mysql = require('mysql2/promise');
 require('dotenv').config();
 
-// Create connection pool
+function connectionOptions() {
+  const host = process.env.DB_HOST;
+  const tls = process.env.DB_SSL === 'true' || host?.endsWith('.mysql.database.azure.com');
+  return {
+    host,
+    port: Number(process.env.DB_PORT || 3306),
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    ssl: tls ? { rejectUnauthorized: true, verifyIdentity: true } : undefined,
+    dateStrings: ['DATE'],
+    timezone: 'Z',
+    connectTimeout: 6000
+  };
+}
+
 const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
+  ...connectionOptions(),
   database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
+  connectionLimit: 6,
+  queueLimit: 32
 });
 
-// Get promise-based connection
-const promisePool = pool.promise();
-
-// Test connection
-const testConnection = async () => {
+async function transaction(work) {
+  const connection = await pool.getConnection();
   try {
-    const connection = await promisePool.getConnection();
-    console.log('✅ MySQL Database Connected Successfully');
-    connection.release();
+    await connection.beginTransaction();
+    const result = await work(connection);
+    await connection.commit();
+    return result;
   } catch (error) {
-    console.error('❌ Database Connection Error:', error.message);
-    console.error('⚠️  Please setup the database using setup-database.sql');
-    console.error('   The server will continue but features requiring database will not work.');
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
   }
-};
+}
 
-module.exports = { pool: promisePool, testConnection };
+async function testConnection() {
+  const [rows] = await pool.query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
+  return { encrypted: Boolean(rows[0]?.Value) };
+}
+
+module.exports = { pool, connectionOptions, transaction, testConnection };

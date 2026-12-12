@@ -1,9 +1,6 @@
 -- Hospital Management System Database Schema
 -- Run this script to create the database and tables
 
-CREATE DATABASE IF NOT EXISTS hospital_management;
-USE hospital_management;
-
 -- Users table (for authentication)
 CREATE TABLE IF NOT EXISTS users (
   id INT PRIMARY KEY AUTO_INCREMENT,
@@ -19,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS patients (
   id INT PRIMARY KEY AUTO_INCREMENT,
   user_id INT UNIQUE NOT NULL,
+  dni CHAR(8) UNIQUE NOT NULL,
   age INT,
   gender ENUM('male', 'female', 'other'),
   contact VARCHAR(15),
@@ -26,6 +24,11 @@ CREATE TABLE IF NOT EXISTS patients (
   blood_group VARCHAR(5),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS specialties (
+  name VARCHAR(100) PRIMARY KEY,
+  department VARCHAR(100) NOT NULL
 );
 
 -- Doctors table
@@ -39,6 +42,8 @@ CREATE TABLE IF NOT EXISTS doctors (
   consultation_fee DECIMAL(10, 2),
   availability TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_doctors_department (department),
+  FOREIGN KEY (specialization) REFERENCES specialties(name),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
@@ -49,11 +54,16 @@ CREATE TABLE IF NOT EXISTS appointments (
   doctor_id INT NOT NULL,
   appointment_date DATE NOT NULL,
   appointment_time TIME NOT NULL,
-  status ENUM('pending', 'confirmed', 'cancelled', 'completed') DEFAULT 'pending',
+  status ENUM('pending', 'confirmed', 'cancelled', 'completed') NOT NULL DEFAULT 'pending',
+  active_slot TIME GENERATED ALWAYS AS (IF(status = 'cancelled', NULL, appointment_time)) STORED,
   reason TEXT,
   notes TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_doctor_active_slot (doctor_id, appointment_date, active_slot),
+  UNIQUE KEY uq_patient_active_slot (patient_id, appointment_date, active_slot),
+  KEY idx_appointments_date (appointment_date),
+  KEY idx_appointments_status (status),
   FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
   FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE CASCADE
 );
@@ -63,7 +73,7 @@ CREATE TABLE IF NOT EXISTS medical_records (
   id INT PRIMARY KEY AUTO_INCREMENT,
   patient_id INT NOT NULL,
   doctor_id INT NOT NULL,
-  appointment_id INT,
+  appointment_id INT NOT NULL UNIQUE,
   diagnosis TEXT NOT NULL,
   prescription TEXT,
   treatment TEXT,
@@ -73,14 +83,6 @@ CREATE TABLE IF NOT EXISTS medical_records (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (patient_id) REFERENCES patients(id) ON DELETE CASCADE,
   FOREIGN KEY (doctor_id) REFERENCES doctors(id) ON DELETE CASCADE,
-  FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE SET NULL
+  KEY idx_medical_records_date (record_date),
+  FOREIGN KEY (appointment_id) REFERENCES appointments(id) ON DELETE RESTRICT
 );
-
--- Create indexes for better performance
-CREATE INDEX idx_appointments_date ON appointments(appointment_date);
-CREATE INDEX idx_appointments_status ON appointments(status);
-CREATE INDEX idx_doctors_department ON doctors(department);
-CREATE INDEX idx_medical_records_date ON medical_records(record_date);
-
--- Insert default admin user (password: admin123)
--- Note: You should create the admin user through the signup API with a secure password

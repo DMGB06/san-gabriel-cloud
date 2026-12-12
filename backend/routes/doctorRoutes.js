@@ -4,19 +4,22 @@ const {
   getDoctors,
   getDoctor,
   updateDoctor,
-  deleteDoctor,
+  createDoctor,
+  getSpecialties,
+  createSpecialty,
   getDepartments
 } = require('../controllers/doctorController');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 router.get('/departments/list', getDepartments);
+router.route('/specialties').get(protect, getSpecialties).post(protect, authorize('admin'), createSpecialty);
 
 router.route('/')
-  .get(getDoctors);
+  .get(getDoctors)
+  .post(protect, authorize('admin'), createDoctor);
 
 router.route('/:id')
   .get(getDoctor)
-  .put(protect, authorize('admin', 'doctor'), updateDoctor)
-  .delete(protect, authorize('admin'), deleteDoctor);
+  .put(protect, authorize('admin'), updateDoctor);
 
 module.exports = router;

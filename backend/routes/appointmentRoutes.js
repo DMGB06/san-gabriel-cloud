@@ -1,21 +1,9 @@
-const express = require('express');
-const router = express.Router();
-const {
-  createAppointment,
-  getAppointments,
-  getAppointment,
-  updateAppointment,
-  deleteAppointment
-} = require('../controllers/appointmentController');
+const router = require('express').Router();
 const { protect, authorize } = require('../middleware/authMiddleware');
+const { createAppointment, getAppointments, getAppointment, updateAppointment } = require('../controllers/appointmentController');
 
-router.route('/')
-  .get(protect, getAppointments)
-  .post(protect, authorize('patient'), createAppointment);
-
-router.route('/:id')
-  .get(protect, getAppointment)
-  .put(protect, updateAppointment)
-  .delete(protect, deleteAppointment);
+router.use(protect);
+router.route('/').get(getAppointments).post(authorize('patient','admin'), createAppointment);
+router.route('/:id').get(getAppointment).put(updateAppointment);
 
 module.exports = router;

@@ -40,43 +40,47 @@ const Login = () => {
   return (
     <div className="auth-container">
       <div className="auth-card">
-        <h2>Login to Hospital Management</h2>
-        <p className="auth-subtitle">Enter your credentials to access your account</p>
+        <h2>Iniciar sesión en San Gabriel</h2>
+        <p className="auth-subtitle">Ingresa tus credenciales</p>
 
         {error && <div className="alert alert-error">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Email</label>
+            <label htmlFor="login-email">Correo</label>
             <input
+              id="login-email"
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
               required
-              placeholder="Enter your email"
+              autoComplete="username"
+              placeholder="Ingresa tu correo"
             />
           </div>
 
           <div className="form-group">
-            <label>Password</label>
+            <label htmlFor="login-password">Contraseña</label>
             <input
+              id="login-password"
               type="password"
               name="password"
               value={formData.password}
               onChange={handleChange}
               required
-              placeholder="Enter your password"
+              autoComplete="current-password"
+              placeholder="Ingresa tu contraseña"
             />
           </div>
 
           <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-            {loading ? 'Logging in...' : 'Login'}
+            {loading ? 'Ingresando…' : 'Iniciar sesión'}
           </button>
         </form>
 
         <p className="auth-footer">
-          Don't have an account? <Link to="/register">Register here</Link>
+          ¿Aún no tienes cuenta? <Link to="/register">Regístrate</Link>
         </p>
       </div>
     </div>

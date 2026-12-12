@@ -1,4 +1,41 @@
-const { pool } = require('../config/db');
+const { pool, transaction } = require('../config/db');
+const bcrypt = require('bcryptjs');
+const { accountFields } = require('./patients');
+const { handle, httpError, text, id } = require('../utils/http');
+
+const getSpecialties = handle(async (req, res) => {
+  const [data] = await pool.execute('SELECT name,department FROM specialties ORDER BY name');
+  res.json({ success: true, data });
+});
+
+const createSpecialty = handle(async (req, res) => {
+  const name = text(req.body.name,100,true);
+  const department = text(req.body.department,100,true);
+  await pool.execute('INSERT INTO specialties (name,department) VALUES (?,?)', [name,department]);
+  res.status(201).json({ success: true, data: { name, department } });
+});
+
+const createDoctor = handle(async (req, res) => {
+  const { name,email,password } = accountFields(req.body);
+  const specialty = text(req.body.specialization,100,true);
+  const qualification = text(req.body.qualification,255);
+  const hash = await bcrypt.hash(password,12);
+  const doctorId = await transaction(async (db) => {
+    const [[catalog]] = await db.execute(
+      'SELECT name,department FROM specialties WHERE name=?', [specialty]
+    );
+    if (!catalog) throw httpError(400, 'Selecciona una especialidad registrada');
+    const [user] = await db.execute(
+      "INSERT INTO users (name,email,password,role) VALUES (?,?,?,'doctor')", [name,email,hash]
+    );
+    const [doctor] = await db.execute(
+      'INSERT INTO doctors (user_id,department,specialization,qualification) VALUES (?,?,?,?)',
+      [user.insertId,catalog.department,catalog.name,qualification]
+    );
+    return doctor.insertId;
+  });
+  res.status(201).json({ success: true, data: { id: doctorId } });
+});
 
 // @desc    Get all doctors
 // @route   GET /api/doctors
@@ -9,8 +46,8 @@ const getDoctors = async (req, res) => {
 
     let query = `
       SELECT 
-        d.*,
-        u.name, u.email
+        d.id,d.department,d.specialization,d.qualification,d.availability,
+        u.name
       FROM doctors d
       JOIN users u ON d.user_id = u.id
       WHERE 1=1
@@ -28,7 +65,7 @@ const getDoctors = async (req, res) => {
       params.push(specialization);
     }
 
-    query += ' ORDER BY u.name';
+    query += ' ORDER BY u.name LIMIT 100';
 
     const [doctors] = await pool.query(query, params);
 
@@ -38,7 +75,7 @@ const getDoctors = async (req, res) => {
       data: doctors
     });
   } catch (error) {
-    console.error('Get doctors error:', error);
+    console.error('Catálogo de médicos:', error.code || error.name);
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -52,8 +89,8 @@ const getDoctor = async (req, res) => {
 
     const [doctors] = await pool.query(
       `SELECT 
-        d.*,
-        u.name, u.email
+        d.id,d.department,d.specialization,d.qualification,d.availability,
+        u.name
       FROM doctors d
       JOIN users u ON d.user_id = u.id
       WHERE d.id = ?`,
@@ -69,7 +106,7 @@ const getDoctor = async (req, res) => {
       data: doctors[0]
     });
   } catch (error) {
-    console.error('Get doctor error:', error);
+    console.error('Consulta de médico:', error.code || error.name);
     res.status(500).json({ message: 'Server error' });
   }
 };
@@ -77,59 +114,21 @@ const getDoctor = async (req, res) => {
 // @desc    Update doctor profile
 // @route   PUT /api/doctors/:id
 // @access  Private (Admin/Doctor)
-const updateDoctor = async (req, res) => {
-  try {
-    const doctorId = req.params.id;
-    const { department, specialization, qualification, experience, consultation_fee, availability } = req.body;
-
-    const [result] = await pool.query(
-      `UPDATE doctors 
-       SET department = ?, specialization = ?, qualification = ?, experience = ?, consultation_fee = ?, availability = ?
-       WHERE id = ?`,
-      [department, specialization, qualification, experience, consultation_fee, availability, doctorId]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ message: 'Doctor not found' });
-    }
-
-    res.json({
-      success: true,
-      message: 'Doctor profile updated successfully'
-    });
-  } catch (error) {
-    console.error('Update doctor error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
+const updateDoctor = handle(async (req, res) => {
+  const specialization = text(req.body.specialization,100,true);
+  const qualification = text(req.body.qualification,255);
+  const [result] = await pool.execute(
+    `UPDATE doctors d JOIN specialties s ON s.name=?
+     SET d.department=s.department,d.specialization=s.name,d.qualification=? WHERE d.id=?`,
+    [specialization,qualification,id(req.params.id)]
+  );
+  if (!result.affectedRows) throw httpError(404, 'Médico o especialidad no encontrados');
+  res.json({ success: true });
+});
 
 // @desc    Delete doctor
 // @route   DELETE /api/doctors/:id
 // @access  Private (Admin)
-const deleteDoctor = async (req, res) => {
-  try {
-    const doctorId = req.params.id;
-
-    // Get user_id first
-    const [doctors] = await pool.query('SELECT user_id FROM doctors WHERE id = ?', [doctorId]);
-
-    if (doctors.length === 0) {
-      return res.status(404).json({ message: 'Doctor not found' });
-    }
-
-    // Delete user (will cascade delete doctor record)
-    await pool.query('DELETE FROM users WHERE id = ?', [doctors[0].user_id]);
-
-    res.json({
-      success: true,
-      message: 'Doctor deleted successfully'
-    });
-  } catch (error) {
-    console.error('Delete doctor error:', error);
-    res.status(500).json({ message: 'Server error' });
-  }
-};
-
 // @desc    Get departments
 // @route   GET /api/doctors/departments/list
 // @access  Public
@@ -144,15 +143,17 @@ const getDepartments = async (req, res) => {
       data: departments.map(d => d.department)
     });
   } catch (error) {
-    console.error('Get departments error:', error);
+    console.error('Consulta de áreas:', error.code || error.name);
     res.status(500).json({ message: 'Server error' });
   }
 };
 
 module.exports = {
+  createDoctor,
+  createSpecialty,
+  getSpecialties,
   getDoctors,
   getDoctor,
   updateDoctor,
-  deleteDoctor,
   getDepartments
 };

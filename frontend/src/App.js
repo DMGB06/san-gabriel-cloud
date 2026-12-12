@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard';
 import Appointments from './pages/Appointments';
 import Doctors from './pages/Doctors';
 import MedicalRecords from './pages/MedicalRecords';
+import Patients from './pages/Patients';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -51,6 +52,7 @@ function AppLayout() {
       <main style={{ minHeight: showFooter ? 'calc(100vh - 200px)' : '100vh' }}>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/patients" element={<ProtectedRoute><Patients /></ProtectedRoute>} />
           <Route
             path="/login"
             element={

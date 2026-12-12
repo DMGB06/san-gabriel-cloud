@@ -18,49 +18,49 @@ const Navbar = () => {
       <div className="container navbar-content">
         <Link to="/" className="navbar-brand">
           <Activity size={24} />
-          <span>Hospital Management</span>
+          <span>San Gabriel</span>
         </Link>
 
         <div className={`navbar-menu ${!isAuthenticated ? 'navbar-menu-guest' : ''}`}>
           {isAuthenticated ? (
             <>
-              <Link to="/dashboard" className="nav-link">Dashboard</Link>
+              <Link to="/dashboard" className="nav-link">Panel</Link>
               
               {user?.role === 'patient' && (
                 <>
-                  <Link to="/appointments" className="nav-link">My Appointments</Link>
-                  <Link to="/doctors" className="nav-link">Find Doctors</Link>
-                  <Link to="/medical-records" className="nav-link">Medical Records</Link>
+                  <Link to="/appointments" className="nav-link">Mis citas</Link>
+                  <Link to="/doctors" className="nav-link">Buscar médicos</Link>
+                  <Link to="/medical-records" className="nav-link">Historial de atenciones</Link>
                 </>
               )}
 
               {user?.role === 'doctor' && (
                 <>
-                  <Link to="/appointments" className="nav-link">Appointments</Link>
-                  <Link to="/medical-records" className="nav-link">Medical Records</Link>
+                  <Link to="/appointments" className="nav-link">Citas</Link>
+                  <Link to="/medical-records" className="nav-link">Historial de atenciones</Link>
                 </>
               )}
 
               {user?.role === 'admin' && (
                 <>
-                  <Link to="/doctors" className="nav-link">Doctors</Link>
-                  <Link to="/appointments" className="nav-link">Appointments</Link>
-                  <Link to="/patients" className="nav-link">Patients</Link>
+                  <Link to="/doctors" className="nav-link">Médicos</Link>
+                  <Link to="/appointments" className="nav-link">Citas</Link>
+                  <Link to="/patients" className="nav-link">Gestión</Link>
                 </>
               )}
 
               <div className="navbar-user">
                 <span className="user-name">{user?.name}</span>
-                <span className="user-role">{user?.role}</span>
-                <button onClick={handleLogout} className="btn-logout">
+                <span className="user-role">{{ admin:'Administración', doctor:'Médico', patient:'Paciente' }[user?.role]}</span>
+                <button onClick={handleLogout} className="btn-logout" aria-label="Cerrar sesión">
                   <LogOut size={18} />
                 </button>
               </div>
             </>
           ) : (
             <>
-              <Link to="/login" className="nav-link">Login</Link>
-              <Link to="/register" className="btn btn-primary">Register</Link>
+              <Link to="/login" className="nav-link">Iniciar sesión</Link>
+              <Link to="/register" className="btn btn-primary">Registrarse</Link>
             </>
           )}
         </div>

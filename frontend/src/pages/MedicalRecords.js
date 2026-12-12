@@ -20,8 +20,7 @@ const MedicalRecords = () => {
     diagnosis: '',
     prescription: '',
     treatment: '',
-    notes: '',
-    record_date: new Date().toISOString().split('T')[0]
+    notes: ''
   });
 
   useEffect(() => {
@@ -37,7 +36,7 @@ const MedicalRecords = () => {
       const response = await medicalRecordAPI.getAll();
       setRecords(response.data.data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load medical records');
+      setError(err.response?.data?.message || 'No se pudo cargar el historial');
     } finally {
       setLoading(false);
     }
@@ -47,7 +46,7 @@ const MedicalRecords = () => {
     try {
       const response = await appointmentAPI.getAll();
       // Show all appointments (not just completed) so doctors can create records
-      setAppointments(response.data.data);
+      setAppointments(response.data.data.filter(apt => ['pending','confirmed'].includes(apt.status)));
     } catch (err) {
       console.error('Failed to load appointments');
     }
@@ -73,7 +72,7 @@ const MedicalRecords = () => {
     
     try {
       await medicalRecordAPI.create(formData);
-      setSuccess('Medical record created successfully!');
+      setSuccess('Atención registrada');
       setShowCreateForm(false);
       setFormData({
         patient_id: '',
@@ -81,14 +80,35 @@ const MedicalRecords = () => {
         diagnosis: '',
         prescription: '',
         treatment: '',
-        notes: '',
-        record_date: new Date().toISOString().split('T')[0]
+        notes: ''
       });
       fetchRecords();
+      fetchAppointments();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create medical record');
+      setError(err.response?.data?.message || 'No se pudo registrar la atención');
     }
   };
+
+  async function documentAction(recordId, save) {
+    setError('');
+    setSuccess('');
+    try {
+      if (save) {
+        await medicalRecordAPI.saveDocument(recordId);
+        setSuccess('Copia guardada en el almacenamiento privado');
+        return;
+      }
+      const response = await medicalRecordAPI.getDocument(recordId);
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `atencion-${recordId}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setError('No se pudo acceder a la copia de la atención');
+    }
+  }
 
   if (loading) {
     return (
@@ -101,9 +121,9 @@ const MedicalRecords = () => {
   return (
     <div className="container" style={{ padding: '40px 20px' }}>
       <div className="page-header animate-fadeInUp">
-        <h1>Medical Records</h1>
+        <h1>Historial de atenciones</h1>
         <p style={{ fontSize: '1rem', color: '#1e293b', marginBottom: '40px' }}>
-          View your medical history and treatment records
+          Consulta el historial de atenciones ficticias
         </p>
         {user.role === 'doctor' && (
           <button 
@@ -134,7 +154,7 @@ const MedicalRecords = () => {
             }}
           >
             <Plus size={20} />
-            {showCreateForm ? 'Cancel' : 'Create New Record'}
+            {showCreateForm ? 'Cancelar' : 'Registrar atención'}
           </button>
         )}
       </div>
@@ -144,91 +164,80 @@ const MedicalRecords = () => {
 
       {showCreateForm && user.role === 'doctor' && (
         <div className="card" style={{ marginBottom: '24px' }}>
-          <h3>Create Medical Record</h3>
+          <h3>Registrar atención</h3>
           <form onSubmit={handleSubmit}>
             <div className="form-group">
-              <label>Select Appointment</label>
+              <label>Selecciona una cita</label>
               <select
                 name="appointment_id"
                 value={formData.appointment_id}
                 onChange={handleInputChange}
                 required
               >
-                <option value="">Choose an appointment...</option>
+                <option value="">Elige una cita…</option>
                 {appointments.map(apt => (
                   <option key={apt.id} value={apt.id}>
-                    {apt.patient_name} - {new Date(apt.appointment_date).toLocaleDateString()} at {apt.appointment_time} ({apt.status})
+                    {apt.patient_name} - {new Date(apt.appointment_date).toLocaleDateString('es-PE', { timeZone: 'UTC' })} at {apt.appointment_time} ({apt.status})
                   </option>
                 ))}
               </select>
             </div>
 
             <div className="form-group">
-              <label>Record Date</label>
-              <input
-                type="date"
-                name="record_date"
-                value={formData.record_date}
-                onChange={handleInputChange}
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Diagnosis *</label>
+              <label>Diagnóstico ficticio</label>
               <textarea
                 name="diagnosis"
                 value={formData.diagnosis}
                 onChange={handleInputChange}
-                placeholder="Enter diagnosis..."
+                placeholder="Ingresa un diagnóstico ficticio…"
                 rows="3"
                 required
               />
             </div>
 
             <div className="form-group">
-              <label>Prescription</label>
+              <label>Indicaciones</label>
               <textarea
                 name="prescription"
                 value={formData.prescription}
                 onChange={handleInputChange}
-                placeholder="Enter prescription details..."
+                placeholder="Indicaciones ficticias…"
                 rows="3"
               />
             </div>
 
             <div className="form-group">
-              <label>Treatment</label>
+              <label>Tratamiento</label>
               <textarea
                 name="treatment"
                 value={formData.treatment}
                 onChange={handleInputChange}
-                placeholder="Enter treatment plan..."
+                placeholder="Tratamiento ficticio…"
                 rows="3"
               />
             </div>
 
             <div className="form-group">
-              <label>Additional Notes</label>
+              <label>Observaciones</label>
               <textarea
                 name="notes"
                 value={formData.notes}
                 onChange={handleInputChange}
-                placeholder="Any additional notes..."
+                placeholder="Observaciones ficticias…"
                 rows="2"
               />
             </div>
 
             <div style={{ display: 'flex', gap: '10px' }}>
               <button type="submit" className="btn btn-primary">
-                Create Record
+                Guardar atención
               </button>
               <button 
                 type="button" 
                 className="btn btn-secondary"
                 onClick={() => setShowCreateForm(false)}
               >
-                Cancel
+                Cancelar
               </button>
             </div>
           </form>
@@ -238,7 +247,7 @@ const MedicalRecords = () => {
       {records.length === 0 ? (
         <div className="card" style={{ textAlign: 'center', padding: '40px' }}>
           <FileText size={48} color="#9ca3af" style={{ margin: '0 auto 16px' }} />
-          <p style={{ color: '#6b7280' }}>No medical records found</p>
+          <p style={{ color: '#6b7280' }}>Sin atenciones registradas</p>
         </div>
       ) : (
         <div className="records-grid">
@@ -247,7 +256,7 @@ const MedicalRecords = () => {
               <div className="record-header">
                 <div className="record-date">
                   <Calendar size={18} />
-                  <span>{new Date(record.record_date).toLocaleDateString()}</span>
+                  <span>{new Date(record.record_date).toLocaleDateString('es-PE', { timeZone: 'UTC' })}</span>
                 </div>
               </div>
 
@@ -256,7 +265,7 @@ const MedicalRecords = () => {
                   <User size={18} />
                   <div>
                     <span className="info-label">
-                      {user.role === 'patient' ? 'Doctor' : 'Patient'}:
+                      {user.role === 'patient' ? 'Médico' : 'Paciente'}:
                     </span>
                     <span className="info-value">
                       {user.role === 'patient' ? record.doctor_name : record.patient_name}
@@ -265,32 +274,32 @@ const MedicalRecords = () => {
                 </div>
 
                 <div className="record-info">
-                  <span className="info-label">Department:</span>
+                  <span className="info-label">Área:</span>
                   <span className="info-value">{record.department}</span>
                 </div>
 
                 <div className="record-section">
-                  <h4>Diagnosis</h4>
+                  <h4>Diagnóstico</h4>
                   <p>{record.diagnosis}</p>
                 </div>
 
                 {record.prescription && (
                   <div className="record-section">
-                    <h4>Prescription</h4>
+                    <h4>Indicaciones</h4>
                     <p>{record.prescription}</p>
                   </div>
                 )}
 
                 {record.treatment && (
                   <div className="record-section">
-                    <h4>Treatment</h4>
+                    <h4>Tratamiento</h4>
                     <p>{record.treatment}</p>
                   </div>
                 )}
 
                 {record.notes && (
                   <div className="record-section">
-                    <h4>Additional Notes</h4>
+                    <h4>Observaciones</h4>
                     <p>{record.notes}</p>
                   </div>
                 )}
@@ -300,22 +309,26 @@ const MedicalRecords = () => {
                 className="btn btn-secondary btn-sm"
                 onClick={() => setSelectedRecord(selectedRecord === record.id ? null : record.id)}
               >
-                {selectedRecord === record.id ? 'Show Less' : 'View Details'}
+                {selectedRecord === record.id ? 'Ver menos' : 'Ver detalles'}
               </button>
+              {user.role === 'doctor' && (
+                <button className="btn btn-secondary btn-sm" onClick={() => documentAction(record.id, true)}>Guardar copia</button>
+              )}
+              <button className="btn btn-secondary btn-sm" onClick={() => documentAction(record.id, false)}>Descargar copia</button>
 
               {selectedRecord === record.id && (
                 <div className="record-details">
                   <div className="detail-row">
-                    <span className="detail-label">Record ID:</span>
+                    <span className="detail-label">Identificador de atención:</span>
                     <span>{record.id}</span>
                   </div>
                   <div className="detail-row">
-                    <span className="detail-label">Created:</span>
+                    <span className="detail-label">Registrado:</span>
                     <span>{new Date(record.created_at).toLocaleString()}</span>
                   </div>
                   {record.appointment_id && (
                     <div className="detail-row">
-                      <span className="detail-label">Appointment ID:</span>
+                      <span className="detail-label">Identificador de cita:</span>
                       <span>{record.appointment_id}</span>
                     </div>
                   )}
