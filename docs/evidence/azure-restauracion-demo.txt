@@ -1,0 +1,3 @@
+Copia privada de Blob recuperada con SHA-256 idéntico
+Restauración aislada sg_restore_3b12601b820f conteos {"users":3,"patients":1,"specialties":1,"doctors":1,"appointments":1,"medical_records":1}
+ms restauración 2064 ms total 7758

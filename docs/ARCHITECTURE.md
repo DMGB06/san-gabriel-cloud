@@ -18,7 +18,7 @@ flowchart LR
 
 Los cuatro recursos existen en Chile Central. App Service está en ejecución y exige HTTPS. MySQL 8.0.21 está listo con SKU B1ms, alta disponibilidad desactivada, siete días de retención y transporte seguro obligatorio. La red pública de MySQL tiene una IP permitida. La cuenta Storage es Standard LRS, requiere HTTPS y TLS 1.2, y bloquea el acceso anónimo.
 
-El paquete de despliegue ya existe. Azure CLI exige renovar MFA para configurar identidad y firewall. MySQL Azure, Blob y la aplicación pública siguen pendientes de validación. La copia lógica se comprobó en MySQL local con seis tablas y huella idéntica. La identidad de App Service estaba vacía durante la consulta inicial.
+Azure App Service aloja el paquete y sirve la página de San Gabriel por HTTPS. Usa Node 22 y una identidad administrada de sistema con acceso al contenedor `medical-documents`. El usuario `sg_runtime` negoció TLS con MySQL Azure. El operador de respaldo tiene acceso limitado a `backups` y comprobó la recuperación de una copia de la base inicial con SHA-256 idéntico. El estado actualizado del flujo público se registra en [TEST_REPORT.md](TEST_REPORT.md).
 
 ## Modelo y permisos
 

@@ -34,6 +34,16 @@ Node 22.24.0, MySQL Community 8.0.46 aislado en loopback, build React servido po
 | Chromium con build local | Aprobó inicio, login, panel, gestión, búsqueda, logout, ruta protegida, registro y catálogo a 390 px, con cero errores de consola y página. La primera ejecución detectó desbordamiento móvil, corregido antes de repetir. |
 | Proceso separado desde ZIP extraído | Salud HTTP 200, ruta SPA HTTP 200 y ruta API desconocida HTTP 404 JSON. |
 
-## Verificación Azure pendiente
+## Verificación Azure
 
-El registro y el flujo integral por HTTPS, TLS de MySQL con el usuario de runtime, lectura y escritura Blob, persistencia tras reinicio, rendimiento remoto y restauración desde el contenedor `backups` quedan pendientes por MFA y acceso administrativo a MySQL. Los casos están en la [matriz de requisitos](REQUIREMENTS_MATRIX.md).
+| Prueba | Resultado |
+|---|---|
+| OneDeploy y arranque | Estado 4 y completo. Node 22 LTS y comando `node backend/server.js`. |
+| Página pública | HTTP 200 con contenido de San Gabriel. [Captura](evidence/azure-inicio.png). |
+| Preparación de MySQL | Conexión con verificación TLS del usuario de runtime confirmada desde desarrollo. |
+| Firewall | 13 IPv4 de salida informadas por App Service, cada una con regla individual. El contenedor reveló una IPv4 adicional entre las posibles salidas, en proceso de aplicación. |
+| Almacenamiento de respaldos | Transferencia segura. Copia privada subida y recuperada con SHA-256 idéntico. HEAD anónimo sobre esa copia devolvió HTTP 409 con acceso público denegado. |
+| Restauración de la base inicial | Esquema separado con seis tablas, una cuenta administrativa y cero filas clínicas. 1 568 ms de restauración, 6 989 ms total. [Salida real](evidence/azure-restauracion.txt). |
+| Restauración con datos ficticios | Huella SHA-256 idéntica. Esquema separado con tres usuarios, un paciente, una especialidad, un médico, una cita y una atención. 2 064 ms de restauración y 7 758 ms total. [Salida real](evidence/azure-restauracion-demo.txt). |
+
+El flujo integral, la lectura y escritura de documentos desde App Service, la persistencia tras reinicio y el rendimiento público requieren la finalización de la prueba de conectividad del contenedor.
